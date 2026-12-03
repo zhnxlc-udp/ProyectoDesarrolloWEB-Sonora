@@ -1,159 +1,209 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Sidebar } from './Sidebar';
-import { catalogoCanciones, catalogoArtistas } from '../data';
+import { buscarEnItunes, FILAS_PLAYLISTS } from '../services/itunes';
 
 export function Home({ setCancionActual, irAArtista }) {
-  const [tabActiva, setTabActiva] = useState('canciones');
+  const [portadasPlaylists, setPortadasPlaylists] = useState({});
+  const [playlistActiva, setPlaylistActiva] = useState(null);
+  const [cancionesVista, setCancionesVista] = useState([]);
   const [busqueda, setBusqueda] = useState('');
-  const [generoElegido, setGeneroElegido] = useState('Todos');
+  const [modoBusqueda, setModoBusqueda] = useState(false);
+  const [cargando, setCargando] = useState(false);
+  const [errorApi, setErrorApi] = useState('');
 
-  const generos = ['Todos', ...new Set(catalogoCanciones.map((c) => c.genero))];
+  useEffect(() => {
+    const cargarPortadas = async () => {
+      const todas = FILAS_PLAYLISTS.flatMap((fila) => fila.playlists);
+      const mapa = {};
 
-  const cancionesFiltradas = catalogoCanciones.filter((c) => {
-    const coincideTexto =
-      c.titulo.toLowerCase().includes(busqueda.toLowerCase()) ||
-      c.artista.toLowerCase().includes(busqueda.toLowerCase()) ||
-      c.genero.toLowerCase().includes(busqueda.toLowerCase());
+      await Promise.all(
+        todas.map(async (pl) => {
+          try {
+            const pistas = await buscarEnItunes(pl.query, 1);
+            mapa[pl.id] = pistas[0]?.imagen || '/placeholder.jpg';
+          } catch {
+            mapa[pl.id] = '/placeholder.jpg';
+          }
+        })
+      );
 
-    const coincideGenero =
-      tabActiva !== 'generos' || generoElegido === 'Todos' || c.genero === generoElegido;
+      setPortadasPlaylists(mapa);
+    };
 
-    return coincideTexto && coincideGenero;
-  });
+    cargarPortadas();
+  }, []);
 
-  const artistasFiltrados = catalogoArtistas.filter(
-    (a) =>
-      a.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
-      a.genero.toLowerCase().includes(busqueda.toLowerCase())
-  );
+  const abrirPlaylist = async (playlist) => {
+    setCargando(true);
+    setErrorApi('');
+    setModoBusqueda(false);
+    setPlaylistActiva(playlist);
+
+    try {
+      const pistas = await buscarEnItunes(playlist.query, 20);
+      setCancionesVista(pistas);
+    } catch {
+      setErrorApi('No se pudo cargar esta playlist desde iTunes.');
+      setCancionesVista([]);
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const manejarBuscar = async (e) => {
+    e.preventDefault();
+    if (!busqueda.trim()) return;
+
+    setCargando(true);
+    setErrorApi('');
+    setPlaylistActiva(null);
+    setModoBusqueda(true);
+
+    try {
+      const pistas = await buscarEnItunes(busqueda, 24);
+      setCancionesVista(pistas);
+    } catch {
+      setErrorApi('No se pudo completar la búsqueda en iTunes.');
+      setCancionesVista([]);
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const volverAlInicio = () => {
+    setPlaylistActiva(null);
+    setModoBusqueda(false);
+    setBusqueda('');
+    setCancionesVista([]);
+  };
 
   return (
     <main className="pagina-central">
       <section className="columna-principal">
-        {/* BARRA DE BÚSQUEDA */}
-        <div className="barra-busqueda">
-          <label htmlFor="input-busqueda" className="sr-only">Buscador</label>
+        <form className="barra-busqueda" onSubmit={manejarBuscar}>
           <input
             type="text"
             id="input-busqueda"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Busca canciones, artistas o géneros..."
+            placeholder="Busca cualquier canción, álbum o artista en iTunes..."
           />
-          {busqueda && (
-            <button type="button" className="btn-secundario" onClick={() => setBusqueda('')}>
-              Limpiar
+          <button type="submit" className="btn-play-card" style={{ width: 'auto', marginBottom: 0 }}>
+            Buscar
+          </button>
+          {(playlistActiva || modoBusqueda) && (
+            <button
+              type="button"
+              className="btn-mini"
+              style={{ flex: 'none', padding: '8px 14px' }}
+              onClick={volverAlInicio}
+            >
+              ← Volver a Playlists
             </button>
           )}
-        </div>
+        </form>
 
-        {/* PESTAÑAS DE ORGANIZACIÓN */}
-        <div className="tabs-inicio">
-          <button
-            type="button"
-            className={`tab-btn ${tabActiva === 'canciones' ? 'activa' : ''}`}
-            onClick={() => setTabActiva('canciones')}
-          >
-            Top Canciones
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${tabActiva === 'artistas' ? 'activa' : ''}`}
-            onClick={() => setTabActiva('artistas')}
-          >
-            Artistas
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${tabActiva === 'generos' ? 'activa' : ''}`}
-            onClick={() => setTabActiva('generos')}
-          >
-            Géneros
-          </button>
-        </div>
+        {errorApi && <p style={{ color: '#b00020', fontWeight: 600 }}>{errorApi}</p>}
 
-        {/* FILTRO DE GÉNEROS (solo visible en la pestaña Géneros) */}
-        {tabActiva === 'generos' && (
-          <div className="chips-generos">
-            {generos.map((g) => (
-              <button
-                key={g}
-                type="button"
-                className={`chip-btn ${generoElegido === g ? 'activo' : ''}`}
-                onClick={() => setGeneroElegido(g)}
-              >
-                {g}
-              </button>
+        {!playlistActiva && !modoBusqueda && (
+          <div className="contenedor-filas">
+            {FILAS_PLAYLISTS.map((fila) => (
+              <div key={fila.tituloFila} className="seccion-fila">
+                <h2 className="titulo-fila">{fila.tituloFila}</h2>
+                <div className="fila-playlists">
+                  {fila.playlists.map((pl) => (
+                    <article
+                      key={pl.id}
+                      className="tarjeta-playlist"
+                      onClick={() => abrirPlaylist(pl)}
+                    >
+                      <div className="portada-wrapper">
+                        <img
+                          src={portadasPlaylists[pl.id] || '/placeholder.jpg'}
+                          alt={pl.nombre}
+                        />
+                        <span className="play-flotante">▶</span>
+                      </div>
+                      <span className="badge-numero">{pl.genero}</span>
+                      <h3>{pl.nombre}</h3>
+                      <p>{pl.descripcion}</p>
+                    </article>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         )}
 
-        {/* VISTA 1 Y 3: CANCIONES / GÉNEROS */}
-        {(tabActiva === 'canciones' || tabActiva === 'generos') && (
-          <div className="galeria-portadas" id="contenedor-catálogo">
-            {cancionesFiltradas.length === 0 ? (
-              <p>No se encontraron canciones para tu búsqueda.</p>
-            ) : (
-              cancionesFiltradas.map((cancion, index) => (
-                <article key={cancion.id} className="tarjeta-item">
-                  <span className="badge-numero">#{index + 1} · {cancion.genero}</span>
-                  <img src={cancion.imagen} alt={cancion.titulo} width="100" />
-                  <p className="tarjeta-texto">
-                    <strong>{cancion.titulo}</strong>
-                    <br />
-                    <button
-                      type="button"
-                      className="btn-enlace"
-                      onClick={() => irAArtista(cancion.artista)}
-                    >
-                      {cancion.artista}
-                    </button>
-                  </p>
+        {(playlistActiva || modoBusqueda) && (
+          <div className="vista-detalle-playlist">
+            <div className="cabecera-playlist">
+              {playlistActiva ? (
+                <>
+                  <img
+                    src={portadasPlaylists[playlistActiva.id] || '/placeholder.jpg'}
+                    alt={playlistActiva.nombre}
+                    className="portada-grande"
+                  />
+                  <div>
+                    <span className="badge-numero">PLAYLIST · {playlistActiva.genero}</span>
+                    <h2>{playlistActiva.nombre}</h2>
+                    <p>{playlistActiva.descripcion} · {cancionesVista.length} canciones</p>
+                    {cancionesVista.length > 0 && (
+                      <button
+                        type="button"
+                        className="btn-play-card"
+                        style={{ width: 'auto', padding: '8px 20px', marginTop: '8px' }}
+                        onClick={() => setCancionActual(cancionesVista[0], cancionesVista)}
+                      >
+                        ▶ Reproducir playlist
+                      </button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div>
+                  <h2>Resultados para "{busqueda}"</h2>
+                  <p>{cancionesVista.length} canciones encontradas en iTunes</p>
+                </div>
+              )}
+            </div>
 
-                  <div className="controles-cancion">
-                    <button
-                      type="button"
-                      className="btn-play-card"
-                      title="Reproducir ahora"
-                      onClick={() => setCancionActual(cancion)}
-                    >
-                      ▶ Reproducir
-                    </button>
-                    <div className="acciones-secundarias">
-                      <button type="button" className="btn-mini" title="Añadir a la cola">+ Cola</button>
-                      <button type="button" className="btn-mini" title="Añadir a favoritos">♡ Fav</button>
+            {cargando ? (
+              <p>Cargando canciones desde iTunes...</p>
+            ) : (
+              <div className="lista-pistas">
+                {cancionesVista.map((cancion, idx) => (
+                  <div key={cancion.id} className="fila-pista">
+                    <span className="pista-num">{idx + 1}</span>
+                    <img src={cancion.imagen} alt={cancion.titulo} className="pista-thumb" />
+                    <div className="pista-info">
+                      <strong>{cancion.titulo}</strong>
+                      <br />
+                      <button
+                        type="button"
+                        className="btn-enlace"
+                        onClick={() => irAArtista(cancion.artista)}
+                      >
+                        {cancion.artista}
+                      </button>
+                      <span className="pista-album"> · {cancion.album}</span>
+                    </div>
+                    <div className="pista-acciones">
+                      <button
+                        type="button"
+                        className="btn-play-card"
+                        style={{ width: 'auto', marginBottom: 0, padding: '6px 14px' }}
+                        onClick={() => setCancionActual(cancion, cancionesVista)}
+                      >
+                        ▶
+                      </button>
+                      <button type="button" className="btn-mini">+ Cola</button>
+                      <button type="button" className="btn-mini">♡</button>
                     </div>
                   </div>
-                </article>
-              ))
-            )}
-          </div>
-        )}
-
-        {/* VISTA 2: ARTISTAS */}
-        {tabActiva === 'artistas' && (
-          <div className="galeria-portadas">
-            {artistasFiltrados.length === 0 ? (
-              <p>No se encontraron artistas.</p>
-            ) : (
-              artistasFiltrados.map((artista) => (
-                <article key={artista.id} className="tarjeta-item">
-                  <span className="badge-numero">{artista.genero}</span>
-                  <img src={artista.imagen} alt={artista.nombre} width="100" />
-                  <p className="tarjeta-texto">
-                    <strong>{artista.nombre}</strong>
-                    <br />
-                    <small>{artista.pais}</small>
-                  </p>
-                  <button
-                    type="button"
-                    className="btn-play-card"
-                    onClick={() => irAArtista(artista.nombre)}
-                  >
-                    Ver perfil
-                  </button>
-                </article>
-              ))
+                ))}
+              </div>
             )}
           </div>
         )}
