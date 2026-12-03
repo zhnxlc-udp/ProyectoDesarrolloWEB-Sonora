@@ -1,29 +1,42 @@
 import { useEffect, useRef, useState } from 'react';
 
-export function Reproductor({ cancionActual }) {
+export function Reproductor({ cancionActual, irAArtista, onSiguiente, onAnterior }) {
   const audioRef = useRef(null);
   const [reproduciendo, setReproduciendo] = useState(false);
   const [tiempoActual, setTiempoActual] = useState(0);
   const [duracion, setDuracion] = useState(0);
 
   useEffect(() => {
-    if (cancionActual && audioRef.current) {
-      audioRef.current.load();
-      audioRef.current
-        .play()
-        .then(() => setReproduciendo(true))
-        .catch(() => setReproduciendo(false));
-    }
+    const audio = audioRef.current;
+    if (!audio || !cancionActual?.archivo) return;
+
+    audio.pause();
+    audio.src = cancionActual.archivo;
+    audio.currentTime = 0;
+    setTiempoActual(0);
+    audio.load();
+
+    audio
+      .play()
+      .then(() => setReproduciendo(true))
+      .catch((err) => {
+        console.error('Error al reproducir pista:', err);
+        setReproduciendo(false);
+      });
   }, [cancionActual]);
 
   const togglePlay = () => {
-    if (!audioRef.current || !cancionActual) return;
+    const audio = audioRef.current;
+    if (!audio || !cancionActual?.archivo) return;
+
     if (reproduciendo) {
-      audioRef.current.pause();
+      audio.pause();
       setReproduciendo(false);
     } else {
-      audioRef.current.play();
-      setReproduciendo(true);
+      audio
+        .play()
+        .then(() => setReproduciendo(true))
+        .catch((err) => console.error('Error en play/pause:', err));
     }
   };
 
@@ -46,19 +59,30 @@ export function Reproductor({ cancionActual }) {
     <footer className="reproductor">
       <audio
         ref={audioRef}
-        src={cancionActual ? cancionActual.archivo : ''}
         onTimeUpdate={() => setTiempoActual(audioRef.current?.currentTime || 0)}
         onLoadedMetadata={() => setDuracion(audioRef.current?.duration || 0)}
-        onEnded={() => setReproduciendo(false)}
+        onEnded={() => {
+          setReproduciendo(false);
+          if (onSiguiente) onSiguiente();
+        }}
       />
 
-      {/* Izquierda: info de la canción */}
       <div className="info-cancion">
         {cancionActual ? (
           <p>
             <strong>{cancionActual.titulo}</strong>
             <br />
-            <span>{cancionActual.artista}</span>
+            {irAArtista ? (
+              <button
+                type="button"
+                className="btn-enlace-reproductor"
+                onClick={() => irAArtista(cancionActual.artista)}
+              >
+                {cancionActual.artista}
+              </button>
+            ) : (
+              <span>{cancionActual.artista}</span>
+            )}
           </p>
         ) : (
           <p>
@@ -69,18 +93,16 @@ export function Reproductor({ cancionActual }) {
         )}
       </div>
 
-      {/* Centro: controles + barra de progreso */}
       <div className="centro-reproductor">
         <div className="controles-reproduccion">
           <button
             type="button"
             className="btn-control"
-            title="Retroceder 10s"
-            onClick={() => {
-              if (audioRef.current) audioRef.current.currentTime = Math.max(0, tiempoActual - 10);
-            }}
+            title="Canción anterior"
+            onClick={onAnterior}
+            disabled={!cancionActual}
           >
-            ⏪
+            ⏮
           </button>
 
           <button
@@ -95,12 +117,11 @@ export function Reproductor({ cancionActual }) {
           <button
             type="button"
             className="btn-control"
-            title="Adelantar 10s"
-            onClick={() => {
-              if (audioRef.current) audioRef.current.currentTime = Math.min(duracion, tiempoActual + 10);
-            }}
+            title="Siguiente canción"
+            onClick={onSiguiente}
+            disabled={!cancionActual}
           >
-            ⏩
+            ⏭
           </button>
         </div>
 
@@ -119,7 +140,6 @@ export function Reproductor({ cancionActual }) {
         </div>
       </div>
 
-      {/* Derecha: cierre */}
       <div className="cierre-pagina">
         <p>Sonora · Web Player UDP</p>
       </div>
