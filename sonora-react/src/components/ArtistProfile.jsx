@@ -1,239 +1,195 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Sidebar } from './Sidebar';
-import { catalogoArtistas, catalogoCanciones } from '../data';
+import { ARTISTAS_DESTACADOS, obtenerPerfilArtistaItunes } from '../services/itunes';
 
-export function ArtistProfile({
-  artistaSeleccionado,
-  seleccionarArtista,
-  setCancionActual,
-  usuarioActual
-}) {
-  const [artistas, setArtistas] = useState(catalogoArtistas);
-  const [filtroGenero, setFiltroGenero] = useState('Todos');
+export function ArtistProfile({ artistaSeleccionado, setCancionActual, irAArtista, volverInicio }) {
+  const [perfil, setPerfil] = useState(null);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState('');
+  const [bioPersonalizada, setBioPersonalizada] = useState('');
   const [editandoBio, setEditandoBio] = useState(false);
-  const [nuevaBio, setNuevaBio] = useState('');
 
-  const generosDisponibles = ['Todos', ...new Set(artistas.map((a) => a.genero))];
+  const nombreActual = artistaSeleccionado || ARTISTAS_DESTACADOS[0];
 
-  // DIRECTORIO DE ARTISTAS (si no hay un artista elegido)
-  if (!artistaSeleccionado) {
-    const artistasFiltrados =
-      filtroGenero === 'Todos'
-        ? artistas
-        : artistas.filter((a) => a.genero === filtroGenero);
+  useEffect(() => {
+    const cargarPerfil = async () => {
+      setCargando(true);
+      setError('');
+      setEditandoBio(false);
 
-    return (
-      <main className="pagina-central">
-        <section className="columna-principal">
-          <h2>Explorar Artistas</h2>
-          <p>Catálogo de artistas con licencias Creative Commons y distribución libre autorizada.</p>
+      try {
+        const datos = await obtenerPerfilArtistaItunes(nombreActual);
+        setPerfil(datos);
 
-          <div style={{ marginBottom: '15px' }}>
-            <label htmlFor="filtro-genero-artista"><strong>Filtrar por género: </strong></label>
-            <select
-              id="filtro-genero-artista"
-              value={filtroGenero}
-              onChange={(e) => setFiltroGenero(e.target.value)}
-            >
-              {generosDisponibles.map((g) => (
-                <option key={g} value={g}>{g}</option>
-              ))}
-            </select>
-          </div>
+        const bioGuardada = localStorage.getItem(`sonora_bio_${datos.nombre}`);
+        setBioPersonalizada(
+          bioGuardada ||
+            `${datos.nombre} es un artista destacado de ${datos.genero} disponible en el catálogo interactivo de Sonora vía iTunes Search API.`
+        );
+      } catch {
+        setError('No se pudo cargar el perfil del artista desde iTunes.');
+        setPerfil(null);
+      } finally {
+        setCargando(false);
+      }
+    };
 
-          <div className="galeria-portadas">
-            {artistasFiltrados.map((artista) => (
-              <article key={artista.id}>
-                <img src={artista.imagen} alt={artista.nombre} width="100" />
-                <p>
-                  <strong>{artista.nombre}</strong>
-                  <br />
-                  {artista.genero}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => seleccionarArtista(artista.nombre)}
-                >
-                  Ver perfil
-                </button>
-              </article>
-            ))}
-          </div>
-        </section>
-        <Sidebar />
-      </main>
-    );
-  }
+    cargarPerfil();
+  }, [nombreActual]);
 
-  // 2. VISTA DE PERFIL
-  const artista = artistas.find(
-    (a) => a.nombre.toLowerCase() === artistaSeleccionado.toLowerCase()
-  );
-
-  if (!artista) {
-    return (
-      <main className="pagina-central">
-        <section className="columna-principal">
-          <h2>Artista no encontrado</h2>
-          <button type="button" onClick={() => seleccionarArtista(null)}>
-            ← Volver a todos los artistas
-          </button>
-        </section>
-        <Sidebar />
-      </main>
-    );
-  }
-
-  // Solo canciones activas
-  const cancionesDelArtista = catalogoCanciones.filter(
-    (c) => c.artista.toLowerCase() === artista.nombre.toLowerCase() && c.activa
-  );
-
-  // Relacionado
-  const relacionados = artistas.filter(
-    (a) => a.genero === artista.genero && a.id !== artista.id
-  );
-
-  // Permiso de edición para rol Artista o Administrador
-  const puedeEditar =
-    !usuarioActual || ['Artista', 'Administrador', 'admin'].includes(usuarioActual.rol);
-
-  const iniciarEdicion = () => {
-    setNuevaBio(artista.biografia);
-    setEditandoBio(true);
-  };
-
-  const guardarBio = (e) => {
-    e.preventDefault();
-    if (nuevaBio.trim().length < 10) return;
-
-    setArtistas((prev) =>
-      prev.map((a) =>
-        a.id === artista.id ? { ...a, biografia: nuevaBio.trim() } : a
-      )
-    );
+  const guardarBiografia = () => {
+    if (perfil?.nombre) {
+      localStorage.setItem(`sonora_bio_${perfil.nombre}`, bioPersonalizada);
+    }
     setEditandoBio(false);
   };
 
   return (
     <main className="pagina-central">
       <section className="columna-principal">
-        <button
-          type="button"
-          className="btn-enlace"
-          onClick={() => {
-            setEditandoBio(false);
-            seleccionarArtista(null);
-          }}
-          style={{ marginBottom: '12px' }}
-        >
-          ← Volver a todos los artistas
-        </button>
+        <div className="barra-superior-artista">
+          <button
+            type="button"
+            className="btn-mini"
+            style={{ flex: 'none', padding: '8px 14px', alignSelf: 'flex-start' }}
+            onClick={volverInicio}
+          >
+            ← Volver al Inicio
+          </button>
 
-        {/* CABECERA Y BIOGRAFÍA */}
-        <div style={{ display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <img
-            src={artista.imagen}
-            alt={artista.nombre}
-            width="130"
-            style={{ borderRadius: '12px', border: '1px solid #ddd' }}
-          />
-          <div style={{ flex: 1, minWidth: '220px' }}>
-            <h2 style={{ marginTop: 0 }}>{artista.nombre}</h2>
-            <p>
-              <strong>Género:</strong> {artista.genero} | <strong>Origen:</strong> {artista.pais}
-            </p>
-
-            {!editandoBio ? (
-              <>
-                <p>{artista.biografia}</p>
-                {puedeEditar && (
-                  <button type="button" onClick={iniciarEdicion}>
-                    Editar biografía
-                  </button>
-                )}
-              </>
-            ) : (
-              <form onSubmit={guardarBio}>
-                <textarea
-                  value={nuevaBio}
-                  onChange={(e) => setNuevaBio(e.target.value)}
-                  rows="3"
-                  required
-                  minLength={10}
-                  style={{ width: '100%', marginBottom: '8px' }}
-                />
-                <br />
-                <button type="submit">Guardar cambios</button>{' '}
-                <button type="button" onClick={() => setEditandoBio(false)}>
-                  Cancelar
+          <div>
+            <h3 className="titulo-fila" style={{ marginBottom: '8px' }}>
+              Artistas recomendados
+            </h3>
+            <div className="chips-generos" style={{ marginBottom: 0 }}>
+              {ARTISTAS_DESTACADOS.map((nombre) => (
+                <button
+                  key={nombre}
+                  type="button"
+                  className={`chip-btn ${nombreActual.toLowerCase() === nombre.toLowerCase() ? 'activo' : ''}`}
+                  onClick={() => irAArtista(nombre)}
+                >
+                  {nombre}
                 </button>
-              </form>
-            )}
+              ))}
+            </div>
           </div>
         </div>
 
-        <hr style={{ margin: '20px 0' }} />
+        {cargando && <p>Cargando perfil de {nombreActual}...</p>}
+        {error && <p style={{ color: '#b00020', fontWeight: 600 }}>{error}</p>}
 
-        {/* ÁLBUMES */}
-        <h3>Álbumes</h3>
-        <ul>
-          {artista.albumes.map((album) => (
-            <li key={album}>{album}</li>
-          ))}
-        </ul>
+        {!cargando && perfil && (
+          <div className="perfil-artista">
+            {/* CABECERA DEL ARTISTA */}
+            <div className="cabecera-playlist">
+              <img src={perfil.imagen} alt={perfil.nombre} className="portada-grande" />
+              <div style={{ flex: 1 }}>
+                <span className="badge-numero">ARTISTA · {perfil.genero}</span>
+                <h2 style={{ margin: '6px 0' }}>{perfil.nombre}</h2>
+                <p style={{ fontSize: '0.85rem', color: '#555', margin: '0 0 10px' }}>
+                  Procedencia: {perfil.licencia}
+                </p>
 
-        <hr style={{ margin: '20px 0' }} />
-
-        {/* CANCIONES AUTORIZADAS */}
-        <h3>Canciones autorizadas ({cancionesDelArtista.length})</h3>
-        <div className="galeria-portadas">
-          {cancionesDelArtista.map((cancion) => (
-            <article key={cancion.id}>
-              <img src={cancion.imagen} alt={cancion.titulo} width="100" />
-              <p>
-                <strong>{cancion.titulo}</strong>
-                <br />
-                {cancion.duracion} · {cancion.anio}
-                <br />
-                <small>{cancion.licencia} ({cancion.procedencia})</small>
-              </p>
-              <div className="controles-cancion">
-                <button
-                  type="button"
-                  title="Reproducir ahora"
-                  onClick={() => setCancionActual(cancion)}
-                >
-                  ▶ Reproducir
-                </button>
+                {editandoBio ? (
+                  <div>
+                    <textarea
+                      rows="3"
+                      style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #87CEEB' }}
+                      value={bioPersonalizada}
+                      onChange={(e) => setBioPersonalizada(e.target.value)}
+                    />
+                    <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
+                      <button
+                        type="button"
+                        className="btn-play-card"
+                        style={{ width: 'auto' }}
+                        onClick={guardarBiografia}
+                      >
+                        Guardar biografía
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-mini"
+                        style={{ flex: 'none' }}
+                        onClick={() => setEditandoBio(false)}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <p style={{ margin: '0 0 8px' }}>{bioPersonalizada}</p>
+                    <button
+                      type="button"
+                      className="btn-mini"
+                      style={{ flex: 'none', padding: '5px 12px' }}
+                      onClick={() => setEditandoBio(true)}
+                    >
+                      ✏️ Editar biografía
+                    </button>
+                  </div>
+                )}
               </div>
-            </article>
-          ))}
-        </div>
+            </div>
 
-        <hr style={{ margin: '20px 0' }} />
+            {/* CANCIONES POPULARES */}
+            <h3 className="titulo-fila">Canciones populares ({perfil.canciones.length})</h3>
+            <div className="lista-pistas" style={{ marginBottom: '24px' }}>
+              {perfil.canciones.slice(0, 10).map((cancion, idx) => (
+                <div key={cancion.id} className="fila-pista">
+                  <span className="pista-num">{idx + 1}</span>
+                  <img src={cancion.imagen} alt={cancion.titulo} className="pista-thumb" />
+                  <div className="pista-info">
+                    <strong>{cancion.titulo}</strong>
+                    <br />
+                    <span className="pista-album">{cancion.album} · {cancion.anio}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-play-card"
+                    style={{ width: 'auto', marginBottom: 0, padding: '6px 14px' }}
+                    onClick={() => setCancionActual(cancion, perfil.canciones.slice(0, 10))}
+                  >
+                    ▶ Reproducir
+                  </button>
+                </div>
+              ))}
+            </div>
 
-        {/* CONTENIDO RELACIONADO */}
-        <h3>Artistas relacionados ({artista.genero})</h3>
-        {relacionados.length === 0 ? (
-          <p>No hay otros artistas registrados en este género.</p>
-        ) : (
-          <div className="galeria-portadas">
-            {relacionados.map((rel) => (
-              <article key={rel.id}>
-                <img src={rel.imagen} alt={rel.nombre} width="90" />
-                <p><strong>{rel.nombre}</strong></p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditandoBio(false);
-                    seleccionarArtista(rel.nombre);
-                  }}
-                >
-                  Ver perfil
-                </button>
-              </article>
-            ))}
+            {/* ÁLBUMES */}
+            <h3 className="titulo-fila">Álbumes destacados</h3>
+            <div className="fila-playlists" style={{ marginBottom: '24px' }}>
+              {perfil.albumes.slice(0, 6).map((alb) => (
+                <article key={alb.nombre} className="tarjeta-playlist" style={{ cursor: 'default' }}>
+                  <div className="portada-wrapper">
+                    <img src={alb.imagen} alt={alb.nombre} />
+                  </div>
+                  <h3>{alb.nombre}</h3>
+                  <p>Año: {alb.anio}</p>
+                </article>
+              ))}
+            </div>
+
+            {/* ARTISTAS RELACIONADOS */}
+            {perfil.relacionados.length > 0 && (
+              <div>
+                <h3 className="titulo-fila">Artistas relacionados</h3>
+                <div className="chips-generos">
+                  {perfil.relacionados.map((rel) => (
+                    <button
+                      key={rel}
+                      type="button"
+                      className="tab-btn"
+                      onClick={() => irAArtista(rel)}
+                    >
+                      {rel}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </section>
