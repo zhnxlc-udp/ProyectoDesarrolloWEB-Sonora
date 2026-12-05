@@ -100,6 +100,24 @@ app.post('/api/auth/login', async (req, res) => {
     }
 });
 
+app.get('/api/auth/me', async (req, res) => {
+    if (!req.session.userId) {
+        return res.status(401).json({ error: 'No autenticado.' });
+    }
+    const usuario = await Usuario.findById(req.session.userId);
+    if (!usuario) {
+        return res.status(401).json({ error: 'Usuario no encontrado.' });
+    }
+    res.json({ id: usuario._id, email: usuario.email, rol: usuario.rol });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+    req.session.destroy(() => {
+        res.clearCookie('connect.sid');
+        res.json({ ok: true });
+    });
+});
+
 const PORT = process.env.PORT || 3000;
 
 await mongoose.connect(process.env.MONGODB_URI);
