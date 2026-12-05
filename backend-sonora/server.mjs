@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import express from 'express';
 import mongoose from 'mongoose';
+import argon2 from 'argon2';
+import { Usuario } from './usuario.mjs';
 
 const app = express();
 app.use(express.json());
@@ -29,6 +31,42 @@ app.get('/api/salud', (req, res) => {
         ok: true,
         db: mongoose.connection.readyState === 1 ? 'conectada' : 'desconectada'
     });
+});
+
+app.post('/api/auth/register', async (req, res) => {
+    try {
+        const { email, password, rol } = req.body;
+
+        if (!email || !password || password.length < 6) {
+            return res.status(400).json({ error: 'Correo y contraseña (mínimo 6 caracteres) son obligatorios.' });
+        }
+
+        const existe = await Usuario.findOne({ email: email.toLowerCase().trim() });
+        if (existe) {
+            return res.status(409).json({ error: 'Ese correo ya está registrado.' });
+        }
+
+        const rolSeguro = rol === 'artista' ? 'artista' : 'oyente';
+        const passwordHash = await argon2.hash(password);
+
+        const nuevoUsuario = await Usuario.create({
+            email,
+            passwordHash,
+            rol: rolSeguro
+        });
+
+        req.session.userId = nuevoUsuario._id;
+        req.session.rol = nuevoUsuario.rol;
+
+        res.status(201).json({
+            id: nuevoUsuario._id,
+            email: nuevoUsuario.email,
+            rol: nuevoUsuario.rol
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al registrar usuario.' });
+    }
 });
 
 const PORT = process.env.PORT || 3000;
