@@ -3,6 +3,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import argon2 from 'argon2';
 import { Usuario } from './usuario.mjs';
+import { Playlist } from './playlist.mjs';
 
 const app = express();
 app.use(express.json());
@@ -116,6 +117,44 @@ app.post('/api/auth/logout', (req, res) => {
         res.clearCookie('connect.sid');
         res.json({ ok: true });
     });
+});
+
+function requiereAuth(req, res, next) {
+    if (!req.session.userId) {
+        return res.status(401).json({ error: 'Debes iniciar sesión.' });
+    }
+    next();
+}
+
+app.get('/api/playlists', requiereAuth, async (req, res) => {
+    try {
+        const playlists = await Playlist.find({ propietario: req.session.userId }).sort({ createdAt: -1 });
+        res.json(playlists);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al obtener playlists.' });
+    }
+});
+
+app.post('/api/playlists', requiereAuth, async (req, res) => {
+    try {
+        const { nombre, descripcion, canciones } = req.body;
+        if (!nombre || nombre.trim().length < 2) {
+            return res.status(400).json({ error: 'El nombre debe tener al menos 2 caracteres.' });
+        }
+
+        const nueva = await Playlist.create({
+            nombre,
+            descripcion: descripcion || '',
+            propietario: req.session.userId,
+            canciones: Array.isArray(canciones) ? canciones : []
+        });
+
+        res.status(201).json(nueva);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al crear la playlist.' });
+    }
 });
 
 const PORT = process.env.PORT || 3000;
