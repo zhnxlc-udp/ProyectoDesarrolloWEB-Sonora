@@ -157,6 +157,59 @@ app.post('/api/playlists', requiereAuth, async (req, res) => {
     }
 });
 
+app.put('/api/playlists/:id', requiereAuth, async (req, res) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ error: 'ID de playlist inválido.' });
+        }
+
+        const playlist = await Playlist.findById(req.params.id);
+        if (!playlist) {
+          return res.status(404).json({ error: 'Playlist no encontrada.' });
+        }
+
+        const esDueno = playlist.propietario.toString() === req.session.userId.toString();
+        if (!esDueno && req.session.rol !== 'admin') {
+            return res.status(403).json({ error: 'No tienes permiso para editar esta playlist.' });
+        }
+
+        const { nombre, descripcion, canciones } = req.body;
+        if (nombre !== undefined) playlist.nombre = nombre;
+        if (descripcion !== undefined) playlist.descripcion = descripcion;
+        if (Array.isArray(canciones)) playlist.canciones = canciones;
+
+        await playlist.save();
+        res.json(playlist);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al actualizar la playlist.' });
+    }
+});
+
+app.delete('/api/playlists/:id', requiereAuth, async (req, res) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ error: 'ID de playlist inválido.' });
+        }
+
+        const playlist = await Playlist.findById(req.params.id);
+        if (!playlist) {
+            return res.status(404).json({ error: 'Playlist no encontrada.' });
+        }
+
+        const esDueno = playlist.propietario.toString() === req.session.userId.toString();
+        if (!esDueno && req.session.rol !== 'admin') {
+            return res.status(403).json({ error: 'No tienes permiso para eliminar esta playlist.' });
+        }
+
+        await playlist.deleteOne();
+        res.json({ ok: true, id: playlist._id });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al eliminar la playlist.' });
+    }
+});
+
 const PORT = process.env.PORT || 3000;
 
 await mongoose.connect(process.env.MONGODB_URI);
