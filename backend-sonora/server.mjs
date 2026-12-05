@@ -69,6 +69,37 @@ app.post('/api/auth/register', async (req, res) => {
     }
 });
 
+app.post('/api/auth/login', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        if (!email || !password) {
+            return res.status(400).json({ error: 'Faltan credenciales.' });
+        }
+
+        const usuario = await Usuario.findOne({ email: email.toLowerCase().trim() }).select('+passwordHash');
+        if (!usuario) {
+            return res.status(401).json({ error: 'Credenciales inválidas.' });
+        }
+
+        const valida = await argon2.verify(usuario.passwordHash, password);
+        if (!valida) {
+            return res.status(401).json({ error: 'Credenciales inválidas.' });
+        }
+
+        req.session.userId = usuario._id;
+        req.session.rol = usuario.rol;
+
+        res.json({
+            id: usuario._id,
+            email: usuario.email,
+            rol: usuario.rol
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al iniciar sesión.' });
+    }
+});
+
 const PORT = process.env.PORT || 3000;
 
 await mongoose.connect(process.env.MONGODB_URI);
