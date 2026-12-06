@@ -144,16 +144,38 @@ app.get('/api/playlists', requiereAuth, async (req, res) => {
     }
 });
 
+app.get('/api/playlists/:id', requiereAuth, async (req, res) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ error: 'ID de playlist inválido.' });
+        }
+
+        const playlist = await Playlist.findById(req.params.id);
+        if (!playlist) {
+            return res.status(404).json({ error: 'Playlist no encontrada.' });
+        }
+
+        const esDueno = playlist.propietario.toString() === req.session.userId.toString();
+        if (!esDueno && req.session.rol !== 'admin') {
+            return res.status(403).json({ error: 'No tienes permiso para ver esta playlist.' });
+        }
+
+        res.json(playlist);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al obtener la playlist.' });
+    }
+});
+
 app.post('/api/playlists', requiereAuth, async (req, res) => {
     try {
-        const { nombre, descripcion, canciones } = req.body;
-        if (!nombre || nombre.trim().length < 2) {
+        const { nombre, canciones } = req.body;
+        if (!nombre || typeof nombre !== 'string' || nombre.trim().length < 2) {
             return res.status(400).json({ error: 'El nombre debe tener al menos 2 caracteres.' });
         }
 
         const nueva = await Playlist.create({
-            nombre,
-            descripcion: descripcion || '',
+            nombre: nombre.trim(),
             propietario: req.session.userId,
             canciones: Array.isArray(canciones) ? canciones : []
         });
@@ -173,7 +195,7 @@ app.put('/api/playlists/:id', requiereAuth, async (req, res) => {
 
         const playlist = await Playlist.findById(req.params.id);
         if (!playlist) {
-          return res.status(404).json({ error: 'Playlist no encontrada.' });
+            return res.status(404).json({ error: 'Playlist no encontrada.' });
         }
 
         const esDueno = playlist.propietario.toString() === req.session.userId.toString();
@@ -181,9 +203,13 @@ app.put('/api/playlists/:id', requiereAuth, async (req, res) => {
             return res.status(403).json({ error: 'No tienes permiso para editar esta playlist.' });
         }
 
-        const { nombre, descripcion, canciones } = req.body;
-        if (nombre !== undefined) playlist.nombre = nombre;
-        if (descripcion !== undefined) playlist.descripcion = descripcion;
+        const { nombre, canciones } = req.body;
+        if (nombre !== undefined) {
+            if (typeof nombre !== 'string' || nombre.trim().length < 2) {
+                return res.status(400).json({ error: 'El nombre debe ser un texto de al menos 2 caracteres.' });
+            }
+            playlist.nombre = nombre.trim();
+        }
         if (Array.isArray(canciones)) playlist.canciones = canciones;
 
         await playlist.save();
