@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Sidebar } from './Sidebar';
 
 export function Library({ setCancionActual, usuario }){
@@ -12,6 +12,7 @@ export function Library({ setCancionActual, usuario }){
 
     const [editandoId, setEditandoId] = useState(null);
     const [editNombre, setEditNombre] = useState('');
+    const [abiertaId, setAbiertaId] = useState(null);
 
     useEffect(() => {
         if (!usuario) {
@@ -41,8 +42,8 @@ export function Library({ setCancionActual, usuario }){
     setMensaje('');
     setError('');
 
-    if (nuevoNombre.trim().length < 2) {
-        setError('El nombre debe tener al menos 2 caracteres.');
+    if (nuevoNombre.trim().length < 3) {
+        setError('El nombre debe tener al menos 3 caracteres.');
         return;
     }
 
@@ -76,8 +77,8 @@ export function Library({ setCancionActual, usuario }){
     };
 
     const manejarGuardarEdicion = async (id) => {
-        if (editNombre.trim().length < 2) {
-        setError('El nombre debe tener al menos 2 caracteres.');
+        if (editNombre.trim().length < 3) {
+        setError('El nombre debe tener al menos 3 caracteres.');
         return;
         }
 
@@ -123,11 +124,50 @@ export function Library({ setCancionActual, usuario }){
         }
 
         setPlaylists((prev) => prev.filter((item) => item._id !== pl._id));
+        if (abiertaId === pl._id) setAbiertaId(null);
         setMensaje(`Playlist "${pl.nombre}" eliminada.`);
         } catch {
         setError('No se pudo conectar con el servidor.');
         }
-};
+    };
+
+    const manejarQuitarCancion = async (pl, indice) => {
+        setMensaje('');
+        setError('');
+        const nuevasCanciones = (pl.canciones || []).filter((_, i) => i !== indice);
+
+        try {
+        const res = await fetch(`/api/playlists/${pl._id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ canciones: nuevasCanciones }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+            setError(data.error || 'No se pudo quitar la canción.');
+            return;
+        }
+
+        setPlaylists((prev) => prev.map((p) => (p._id === pl._id ? data : p)));
+        setMensaje(`Canción quitada de "${pl.nombre}".`);
+        } catch {
+        setError('No se pudo conectar con el servidor.');
+        }
+    };
+
+    const reproducirDesdePlaylist = (cancion, lista) => {
+    const listaNormalizada = lista.map((c) => ({
+        ...c,
+        id: c.id || c.trackId,
+        archivo: c.archivo || c.previewUrl,
+    }));
+    const actual =
+        listaNormalizada.find((c) => c.id === (cancion.id || cancion.trackId)) ||
+        listaNormalizada[0];
+    setCancionActual(actual, listaNormalizada);
+    };
     
     return (
         <main className="pagina-central">
@@ -161,7 +201,7 @@ export function Library({ setCancionActual, usuario }){
                     value={nuevoNombre}
                     onChange={(e) => setNuevoNombre(e.target.value)}
                     required
-                    minLength={2}
+                    minLength={3}
                 />
                 <button type="submit" className="btn-play-card" style={{ width: 'auto', marginBottom: 0 }}>
                     + Crear Playlist
@@ -178,74 +218,118 @@ export function Library({ setCancionActual, usuario }){
                 ) : (
                 <div className="lista-pistas" id="contenedor-playlists">
                     {playlists.map((pl) => (
-                    <div key={pl._id} className="fila-pista">
+                    <Fragment key={pl._id}>
+                        <div className="fila-pista">
                         {editandoId === pl._id ? (
-                        <div style={{ flex: 1, display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                            <div style={{ flex: 1, display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                             <label htmlFor={`edit-pl-${pl._id}`} style={{ fontWeight: 600, fontSize: '0.85rem' }}>
-                            Nuevo nombre:
+                                Nuevo nombre:
                             </label>
                             <input
-                            id={`edit-pl-${pl._id}`}
-                            type="text"
-                            value={editNombre}
-                            onChange={(e) => setEditNombre(e.target.value)}
-                            style={{ flex: 1, minWidth: '160px', padding: '6px 10px', borderRadius: '6px', border: '1px solid #87CEEB' }}
+                                id={`edit-pl-${pl._id}`}
+                                type="text"
+                                value={editNombre}
+                                onChange={(e) => setEditNombre(e.target.value)}
+                                style={{ flex: 1, minWidth: '160px', padding: '6px 10px', borderRadius: '6px', border: '1px solid #87CEEB' }}
                             />
                             <button
-                            type="button"
-                            className="btn-play-card"
-                            style={{ width: 'auto', marginBottom: 0, padding: '6px 12px' }}
-                            onClick={() => manejarGuardarEdicion(pl._id)}
-                            >
-                            Guardar
-                            </button>
-                            <button
-                            type="button"
-                            className="btn-mini"
-                            style={{ flex: 'none' }}
-                            onClick={() => setEditandoId(null)}
-                            >
-                            Cancelar
-                            </button>
-                        </div>
-                        ) : (
-                        <>
-                            <div className="pista-info">
-                            <strong>{pl.nombre}</strong>
-                            <br />
-                            <span className="pista-album">
-                                {pl.canciones?.length || 0} canciones
-                            </span>
-                            </div>
-                            <div className="pista-acciones">
-                            {pl.canciones?.length > 0 && (
-                                <button
                                 type="button"
                                 className="btn-play-card"
                                 style={{ width: 'auto', marginBottom: 0, padding: '6px 12px' }}
-                                onClick={() => setCancionActual(pl.canciones[0], pl.canciones)}
-                                >
-                                ▶
-                                </button>
-                            )}
+                                onClick={() => manejarGuardarEdicion(pl._id)}
+                            >
+                                Guardar
+                            </button>
                             <button
+                                type="button"
+                                className="btn-mini"
+                                style={{ flex: 'none' }}
+                                onClick={() => setEditandoId(null)}
+                            >
+                                Cancelar
+                            </button>
+                            </div>
+                        ) : (
+                            <>
+                            <div className="pista-info">
+                                <strong>{pl.nombre}</strong>
+                                <br />
+                                <span className="pista-album">
+                                {pl.canciones?.length || 0} canciones
+                                </span>
+                            </div>
+                            <div className="pista-acciones">
+                                {pl.canciones?.length > 0 && (
+                                <button
+                                    type="button"
+                                    className="btn-play-card"
+                                    style={{ width: 'auto', marginBottom: 0, padding: '6px 12px' }}
+                                    onClick={() => reproducirDesdePlaylist(pl.canciones[0], pl.canciones)}
+                                >
+                                    ▶
+                                </button>
+                                )}
+                                <button
+                                type="button"
+                                className="btn-mini"
+                                onClick={() => setAbiertaId(abiertaId === pl._id ? null : pl._id)}
+                                >
+                                {abiertaId === pl._id ? 'Ocultar' : 'Ver'}
+                                </button>
+                                <button
                                 type="button"
                                 className="btn-mini"
                                 onClick={() => iniciarEdicion(pl)}
-                            >
+                                >
                                 Editar
-                            </button>
-                            <button
+                                </button>
+                                <button
                                 type="button"
                                 className="btn-mini"
                                 onClick={() => manejarEliminar(pl)}
-                            >
+                                >
                                 Eliminar
-                            </button>
+                                </button>
                             </div>
-                        </>
+                            </>
                         )}
-                    </div>
+                        </div>
+
+                        {abiertaId === pl._id && (
+                        <div style={{ padding: '8px 14px 12px', background: 'rgba(255,255,255,0.6)', borderRadius: '0 0 8px 8px', marginBottom: '8px' }}>
+                            {!pl.canciones || pl.canciones.length === 0 ? (
+                            <p style={{ margin: 0, fontSize: '0.85rem' }}>Esta playlist aún no tiene canciones.</p>
+                            ) : (
+                            pl.canciones.map((c, idx) => (
+                                <div
+                                key={`${c.id || idx}-${idx}`}
+                                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #ddd' }}
+                                >
+                                <span style={{ fontSize: '0.9rem' }}>
+                                    <strong>{c.titulo}</strong> — {c.artista}
+                                </span>
+                                <div style={{ display: 'flex', gap: '6px' }}>
+                                    <button
+                                    type="button"
+                                    className="btn-mini"
+                                    onClick={() => reproducirDesdePlaylist(c, pl.canciones)}
+                                    >
+                                    ▶
+                                    </button>
+                                    <button
+                                    type="button"
+                                    className="btn-mini"
+                                    onClick={() => manejarQuitarCancion(pl, idx)}
+                                    >
+                                    Quitar
+                                    </button>
+                                </div>
+                                </div>
+                            ))
+                            )}
+                        </div>
+                        )}
+                    </Fragment>
                     ))}
                 </div>
                 )}
@@ -256,4 +340,4 @@ export function Library({ setCancionActual, usuario }){
         <Sidebar />
         </main>
     );
-}
+    }

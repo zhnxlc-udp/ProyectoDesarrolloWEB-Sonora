@@ -71,6 +71,7 @@ export function App() {
         <Home
           setCancionActual={seleccionarCancion}
           irAArtista={irAArtista}
+          usuario={usuario}
         />
       )}
 
