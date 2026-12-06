@@ -4,10 +4,16 @@ import mongoose from 'mongoose';
 import argon2 from 'argon2';
 import session from 'express-session';
 import MongoStore from 'connect-mongo';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { Usuario } from './usuario.mjs';
 import { Playlist } from './playlist.mjs';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
+app.set('trust proxy', 1);
 app.use(express.json());
 
 app.use(session({
@@ -307,6 +313,13 @@ const PORT = process.env.PORT || 3000;
 
 await mongoose.connect(process.env.MONGODB_URI);
 console.log('Conectado a MongoDB Atlas (base: sonora)');
+
+const distPath = path.join(__dirname, '../sonora-react/dist');
+app.use(express.static(distPath));
+
+app.get('/{*splat}', (req, res) => {
+    res.sendFile(path.join(distPath, 'index.html'));
+});
 
 app.listen(PORT, '127.0.0.1', () => {
     console.log(`Servidor corriendo en http://127.0.0.1:${PORT}`);
