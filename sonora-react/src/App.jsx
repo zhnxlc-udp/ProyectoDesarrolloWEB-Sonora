@@ -84,7 +84,7 @@ export function App() {
       )}
 
       {vista === 'biblioteca' && (
-        <Library setCancionActual={seleccionarCancion} />
+        <Library setCancionActual={seleccionarCancion} usuario={usuario} />
       )}
 
       {vista === 'login' && (

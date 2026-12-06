@@ -485,3 +485,11 @@ nav button.nav-activa {
   cursor: pointer;
   height: 5px;
 }
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #132437;
+  outline-offset: 2px;
+}
