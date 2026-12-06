@@ -1,76 +1,275 @@
-//catálogo de canciones con un arreglo
-export const catalogoCanciones = [
-    {
-        id: 1,
-        titulo: "Stairway to Heaven",
-        artista: "Led Zeppelin",
-        genero: "Rock",
-        duracion: "8:02",
-        imagen: "/catalogoCanciones/id1.png",
-        archivo: "/catalogoCanciones/audios/id1.mp3"
-    },
+// Catálogo de artistas, todos sin copy lo juro
+export const catalogoArtistas = [
+  {
+    id: 1,
+    nombre: "Nine Inch Nails",
+    genero: "Rock",
+    pais: "Estados Unidos",
+    biografia: "Banda estadounidense de rock industrial fundada por Trent Reznor. En 2008 liberaron el álbum 'The Slip' bajo licencia Creative Commons para libre difusión no comercial.",
+    imagen: "/placeholder.jpg",
+    albumes: ["The Slip (2008)"]
+  },
+  {
+    id: 2,
+    nombre: "Jason Shaw",
+    genero: "Rock",
+    pais: "Estados Unidos",
+    biografia: "Guitarrista y productor creador de Audionautix, conocido por sus pistas de rock acústico, blues y guitarras limpias bajo licencia CC BY 4.0.",
+    imagen: "/placeholder.jpg",
+    albumes: ["Audionautix Acoustic Sessions"]
+  },
+  {
+    id: 3,
+    nombre: "Josh Woodward",
+    genero: "Rock",
+    pais: "Estados Unidos",
+    biografia: "Cantautor y guitarrista independiente que distribuye toda su discografía de rock alternativo, indie y versiones instrumentales bajo Creative Commons.",
+    imagen: "/placeholder.jpg",
+    albumes: ["Instrumental Collection"]
+  },
+  {
+    id: 4,
+    nombre: "Alexander Nakarada",
+    genero: "Orquestal",
+    pais: "Noruega",
+    biografia: "Compositor y multiinstrumentista noruego fundador de Serpent Sound Studios, especializado en música épica, orquestal y bandas sonoras libres bajo licencia CC BY 4.0.",
+    imagen: "/placeholder.jpg",
+    albumes: ["Serpent Sound Studios"]
+  },
+  {
+    id: 5,
+    nombre: "Jahzzar",
+    genero: "Indie",
+    pais: "España",
+    biografia: "Músico y productor español de indie rock y arreglos alternativos publicados abiertamente en Free Music Archive bajo Creative Commons.",
+    imagen: "/placeholder.jpg",
+    albumes: ["Free Music Archive Sessions"]
+  },
+  {
+    id: 6,
+    nombre: "Monplaisir",
+    genero: "Indie",
+    pais: "Francia",
+    biografia: "Proyecto musical francés que mezcla punk rock crudo, guitarra acústica y experimentación independiente liberada en dominio público (CC0).",
+    imagen: "/placeholder.jpg",
+    albumes: ["CC0 Archive"]
+  },
+  {
+    id: 7,
+    nombre: "Kevin MacLeod",
+    genero: "Instrumental",
+    pais: "Estados Unidos",
+    biografia: "Compositor estadounidense creador de Incompetech, referente mundial de música libre de derechos en géneros como jazz, piano y orquestal.",
+    imagen: "/placeholder.jpg",
+    albumes: ["Incompetech Classics"]
+  },
+  {
+    id: 8,
+    nombre: "AVA Music",
+    genero: "Electrónica",
+    pais: "Internacional",
+    biografia: "Proyecto de música electrónica y sintetizadores atmosféricos distribuido sin copyright (NCS / uso libre) para creadores y plataformas digitales.",
+    imagen: "/placeholder.jpg",
+    albumes: ["NCS Releases"]
+  }
+];
 
-    { 
-        id: 2, 
-        titulo: "Tren al Sur",
-        artista: "Los Prisioneros",
-        genero: "Rock", 
-        duracion: "3:45", 
-        imagen: "/catalogoCanciones/id2.jpg", 
-        archivo: "/catalogoCanciones/audios/id2.mp3" 
-    },
-    { 
-        id: 3, 
-        titulo: "Prayer",
-        artista: "Kendrick Lamar", 
-        genero: "Hip-Hop", 
-        duracion: "4:12", 
-        imagen: "/catalogoCanciones/id3.jpg", 
-        archivo: "/catalogoCanciones/audios/id3.mp3" 
-    },
-    { 
-        id: 4, 
-        titulo: "Funeral", 
-        artista: "Mon Laferte", 
-        genero: "Pop", 
-        duracion: "4:28", 
-        imagen: "/catalogoCanciones/id4.jpg", 
-        archivo: "/catalogoCanciones/audios/id4.mp3" 
-    },
-    { 
-        id: 5, 
-        titulo: "cigarette smoke", 
-        artista: "Olivia Rodrigo", 
-        genero: "Pop", 
-        duracion: "4:28", 
-        imagen: "/catalogoCanciones/id5.jpeg", 
-        archivo: "/catalogoCanciones/audios/id5.mp3" 
-    },
-    { 
-        id: 6, 
-        titulo: "Hate to See Your Heart Break", 
-        artista: "Paramore", 
-        genero: "Pop", 
-        duracion: "4:28", 
-        imagen: "/catalogoCanciones/id6.jpg", 
-        archivo: "/catalogoCanciones/audios/id6.mp3" 
-    },
-    { 
-        id: 7, 
-        titulo: "purple (happy version)", 
-        artista: "Olivia Rodrigo", 
-        genero: "Pop", 
-        duracion: "4:28", 
-        imagen: "/catalogoCanciones/id5.jpeg", 
-        archivo: "/catalogoCanciones/audios/id71.mp3" 
-    },
-    { 
-        id: 8, 
-        titulo: "Thinking Of You", 
-        artista: "Katy Perry", 
-        genero: "Pop", 
-        duracion: "4:28", 
-        imagen: "/catalogoCanciones/id8.jpg", 
-        archivo: "/catalogoCanciones/audios/id8.mp3" 
-    }
+// Catálogo de las 14 canciones exactas en /public/catalogoCanciones/audios/
+export const catalogoCanciones = [
+  {
+    id: 1,
+    titulo: "1,000,000",
+    artista: "Nine Inch Nails",
+    album: "The Slip (2008)",
+    anio: 2008,
+    genero: "Rock",
+    duracion: "3:56",
+    imagen: "/placeholder.jpg",
+    archivo: "/catalogoCanciones/audios/Nine Inch Nails - 1,000,000.mp3",
+    licencia: "CC BY-NC-SA 3.0",
+    procedencia: "NIN.com / Archive.org",
+    activa: true
+  },
+  {
+    id: 2,
+    titulo: "Discipline",
+    artista: "Nine Inch Nails",
+    album: "The Slip (2008)",
+    anio: 2008,
+    genero: "Rock",
+    duracion: "4:19",
+    imagen: "/placeholder.jpg",
+    archivo: "/catalogoCanciones/audios/Nine Inch Nails - Discipline.mp3",
+    licencia: "CC BY-NC-SA 3.0",
+    procedencia: "NIN.com / Archive.org",
+    activa: true
+  },
+  {
+    id: 3,
+    titulo: "Acoustic Blues",
+    artista: "Jason Shaw",
+    album: "Audionautix Acoustic Sessions",
+    anio: 2019,
+    genero: "Rock",
+    duracion: "2:55",
+    imagen: "/placeholder.jpg",
+    archivo: "/catalogoCanciones/audios/Jason Shaw - ACOUSTIC BLUES.mp3",
+    licencia: "CC BY 4.0",
+    procedencia: "Audionautix",
+    activa: true
+  },
+  {
+    id: 4,
+    titulo: "Words",
+    artista: "Jason Shaw",
+    album: "Audionautix Acoustic Sessions",
+    anio: 2019,
+    genero: "Rock",
+    duracion: "2:40",
+    imagen: "/placeholder.jpg",
+    archivo: "/catalogoCanciones/audios/Jason Shaw - WORDS.mp3",
+    licencia: "CC BY 4.0",
+    procedencia: "Audionautix",
+    activa: true
+  },
+  {
+    id: 5,
+    titulo: "With a Whimper (Instrumental)",
+    artista: "Josh Woodward",
+    album: "Instrumental Collection",
+    anio: 2020,
+    genero: "Rock",
+    duracion: "3:45",
+    imagen: "/placeholder.jpg",
+    archivo: "/catalogoCanciones/audios/Josh Woodward - With a Whimper (Instrumental Version).mp3",
+    licencia: "CC BY 4.0",
+    procedencia: "JoshWoodward.com",
+    activa: true
+  },
+  {
+    id: 6,
+    titulo: "Words Fall Apart (Instrumental)",
+    artista: "Josh Woodward",
+    album: "Instrumental Collection",
+    anio: 2020,
+    genero: "Rock",
+    duracion: "3:30",
+    imagen: "/placeholder.jpg",
+    archivo: "/catalogoCanciones/audios/Josh Woodward - Words Fall Apart (Instrumental Version).mp3",
+    licencia: "CC BY 4.0",
+    procedencia: "JoshWoodward.com",
+    activa: true
+  },
+  {
+    id: 7,
+    titulo: "Bonds That Bind",
+    artista: "Alexander Nakarada",
+    album: "Serpent Sound Studios",
+    anio: 2024,
+    genero: "Orquestal",
+    duracion: "5:57",
+    imagen: "/placeholder.jpg",
+    archivo: "/catalogoCanciones/audios/nakaradaalexander-bonds-that-bind-614971.mp3",
+    licencia: "CC BY 4.0",
+    procedencia: "Serpent Sound Studios / Pixabay",
+    activa: true
+  },
+  {
+    id: 8,
+    titulo: "Voice of an Angel (One)",
+    artista: "Alexander Nakarada",
+    album: "Serpent Sound Studios",
+    anio: 2023,
+    genero: "Orquestal",
+    duracion: "2:44",
+    imagen: "/placeholder.jpg",
+    archivo: "/catalogoCanciones/audios/nakaradaalexander-voice-of-an-angel-one-138966.mp3",
+    licencia: "CC BY 4.0",
+    procedencia: "Serpent Sound Studios / Pixabay",
+    activa: true
+  },
+  {
+    id: 9,
+    titulo: "So Many Words (Unfinished song)",
+    artista: "Jahzzar",
+    album: "Free Music Archive Sessions",
+    anio: 2018,
+    genero: "Indie",
+    duracion: "3:50",
+    imagen: "/placeholder.jpg",
+    archivo: "/catalogoCanciones/audios/Jahzzar - So many words (Unfinished song).mp3",
+    licencia: "CC BY-SA 4.0",
+    procedencia: "Free Music Archive",
+    activa: true
+  },
+  {
+    id: 10,
+    titulo: "Four Years",
+    artista: "Monplaisir",
+    album: "CC0 Archive",
+    anio: 2019,
+    genero: "Indie",
+    duracion: "2:25",
+    imagen: "/placeholder.jpg",
+    archivo: "/catalogoCanciones/audios/Monplaisir - Four Years.mp3",
+    licencia: "CC0 1.0 (Dominio Público)",
+    procedencia: "Free Music Archive",
+    activa: true
+  },
+  {
+    id: 11,
+    titulo: "Pourquoi est-ce que j'en ai quelque chose à faire ?",
+    artista: "Monplaisir",
+    album: "CC0 Archive",
+    anio: 2019,
+    genero: "Rock",
+    duracion: "2:10",
+    imagen: "/placeholder.jpg",
+    archivo: "/catalogoCanciones/audios/Monplaisir - Pourquoi est-ce que j'en ai quelque chose à faire _.mp3",
+    licencia: "CC0 1.0 (Dominio Público)",
+    procedencia: "Free Music Archive",
+    activa: true
+  },
+  {
+    id: 12,
+    titulo: "Crossing the Divide",
+    artista: "Kevin MacLeod",
+    album: "Incompetech Classics",
+    anio: 2018,
+    genero: "Instrumental",
+    duracion: "3:20",
+    imagen: "/placeholder.jpg",
+    archivo: "/catalogoCanciones/audios/Kevin MacLeod - Crossing the Divide.mp3",
+    licencia: "CC BY 4.0",
+    procedencia: "Incompetech",
+    activa: true
+  },
+  {
+    id: 13,
+    titulo: "Rollin at 5",
+    artista: "Kevin MacLeod",
+    album: "Incompetech Classics",
+    anio: 2018,
+    genero: "Instrumental",
+    duracion: "2:10",
+    imagen: "/placeholder.jpg",
+    archivo: "/catalogoCanciones/audios/Kevin MacLeod - Rollin at 5 - 210 - full.mp3",
+    licencia: "CC BY 4.0",
+    procedencia: "Incompetech",
+    activa: true
+  },
+  {
+    id: 14,
+    titulo: "Lumora (F321)",
+    artista: "AVA Music",
+    album: "NCS Releases",
+    anio: 2024,
+    genero: "Electrónica",
+    duracion: "2:50",
+    imagen: "/placeholder.jpg",
+    archivo: "/catalogoCanciones/audios/ava_music-f321-ncs-lumora-462701.mp3",
+    licencia: "NCS / Uso libre",
+    procedencia: "Pixabay / NCS",
+    activa: true
+  }
 ];

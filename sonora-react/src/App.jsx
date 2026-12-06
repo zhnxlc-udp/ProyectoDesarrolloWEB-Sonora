@@ -1,27 +1,77 @@
 import { useState } from 'react';
 import './App.css';
 import { Header } from './components/Header';
-import { Navbar } from './components/Nav';
+import Nav from './components/Nav';
 import { Home } from './components/Home';
 import { Library } from './components/Library';
 import { Login } from './components/Login';
+import { ArtistProfile } from './components/ArtistProfile';
 import { Reproductor } from './components/Reproductor';
 
-function App() {
-  const [vistaActual, setVistaActual] = useState('home');
-  const [cancionActual, setCancionActual] = useState(null);
+export function App() {
+  const [vista, setVista] = useState('inicio');
+  const [listaReproduccion, setListaReproduccion] = useState([]);
+  const [indiceActual, setIndiceActual] = useState(-1);
+  const [artistaSeleccionado, setArtistaSeleccionado] = useState(null);
+
+  const cancionActual = indiceActual >= 0 ? listaReproduccion[indiceActual] : null;
+
+  const seleccionarCancion = (cancion, lista = null) => {
+    const nuevaLista = lista && lista.length > 0 ? lista : [cancion];
+    const idx = nuevaLista.findIndex((c) => c.id === cancion.id);
+    setListaReproduccion(nuevaLista);
+    setIndiceActual(idx >= 0 ? idx : 0);
+  };
+
+  const siguienteCancion = () => {
+    if (listaReproduccion.length === 0) return;
+    setIndiceActual((prev) => (prev + 1) % listaReproduccion.length);
+  };
+
+  const anteriorCancion = () => {
+    if (listaReproduccion.length === 0) return;
+    setIndiceActual((prev) => (prev - 1 + listaReproduccion.length) % listaReproduccion.length);
+  };
+
+  const irAArtista = (nombreArtista) => {
+    setArtistaSeleccionado(nombreArtista);
+    setVista('artista');
+  };
 
   return (
-    <div className="contenedor-sonora">
-      <Header cambiarVista={setVistaActual} />
-      <Navbar cambiarVista={setVistaActual} />
+    <>
+      <Header setVista={setVista} />
+      <Nav vista={vista} setVista={setVista} />
 
-      {vistaActual === 'home' && <Home setCancionActual={setCancionActual} />}
-      {vistaActual === 'library' && <Library />}
-      {vistaActual === 'login' && <Login />}
+      {vista === 'inicio' && (
+        <Home
+          setCancionActual={seleccionarCancion}
+          irAArtista={irAArtista}
+        />
+      )}
 
-      <Reproductor cancionActual={cancionActual} />
-    </div>
+      {vista === 'artista' && (
+        <ArtistProfile
+          artistaSeleccionado={artistaSeleccionado}
+          setCancionActual={seleccionarCancion}
+          irAArtista={irAArtista}
+          volverInicio={() => setVista('inicio')}
+        />
+      )}
+
+      {vista === 'biblioteca' && (
+        <Library setCancionActual={seleccionarCancion} />
+      )}
+
+      {vista === 'login' && <Login setVista={setVista} />}
+
+      <Reproductor
+        cancionActual={cancionActual}
+        irAArtista={irAArtista}
+        onSiguiente={siguienteCancion}
+        onAnterior={anteriorCancion}
+      />
+    </>
   );
 }
 
