@@ -106,3 +106,51 @@ export const FILAS_PLAYLISTS = [
     ],
   },
 ];
+
+export async function obtenerAlbumesDestacados(pais = 'cl', limite = 8) {
+  const url = `https://itunes.apple.com/${pais}/rss/topalbums/limit=${limite}/json`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('No se pudo cargar el Top de álbumes');
+  const data = await res.json();
+
+  const entradas = data.feed?.entry || [];
+
+  return entradas.map((item) => {
+    const imagenes = item['im:image'] || [];
+    const imgGrande = imagenes[imagenes.length - 1]?.label || '';
+
+    return {
+      id: String(item.id?.attributes?.['im:id'] || ''),
+      nombre: item['im:name']?.label || 'Sin título',
+      artista: item['im:artist']?.label || 'Artista desconocido',
+      genero: item.category?.attributes?.label || 'Top Álbum',
+      anio: item['im:releaseDate']?.label?.slice(0, 4) || '',
+      imagen: imgGrande
+        ? imgGrande.replace(/\/\d+x\d+bb/, '/600x600bb')
+        : '/placeholder.jpg',
+    };
+  });
+}
+
+export async function obtenerCancionesDeAlbum(collectionId) {
+  const url = `https://itunes.apple.com/lookup?id=${encodeURIComponent(collectionId)}&entity=song`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Error al cargar el álbum');
+  const data = await res.json();
+
+  return (data.results || [])
+    .filter((item) => item.wrapperType === 'track' && item.previewUrl)
+    .map((track) => ({
+      id: String(track.trackId),
+      trackId: String(track.trackId),
+      titulo: track.trackName,
+      artista: track.artistName,
+      album: track.collectionName || '',
+      anio: track.releaseDate ? track.releaseDate.slice(0, 4) : '',
+      imagen: track.artworkUrl100
+        ? track.artworkUrl100.replace('100x100', '600x600')
+        : '/placeholder.jpg',
+      archivo: track.previewUrl,
+      previewUrl: track.previewUrl,
+    }));
+}
