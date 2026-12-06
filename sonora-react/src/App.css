@@ -148,6 +148,18 @@ nav button.nav-activa {
   max-width: 340px;
 }
 
+.pagina-central:not(:has(.columna-principal)) {
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.pagina-central:not(:has(.columna-principal)) .barra-lateral {
+  flex: 1 1 380px;
+  max-width: 460px;
+  height: auto;
+  max-height: 100%;
+}
+
 .barra-lateral ul {
   padding-left: 20px;
 }
