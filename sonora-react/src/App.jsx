@@ -88,12 +88,19 @@ export function App() {
   const cancionActual = indiceActual >= 0 ? listaReproduccion[indiceActual] : null;
 
   const seleccionarCancion = (cancion, lista = null) => {
-    const nuevaLista = lista && lista.length > 0 ? lista : [cancion];
-    const idObjetivo = cancion.id || cancion.trackId;
-    const idx = nuevaLista.findIndex((c) => (c.id || c.trackId) === idObjetivo);
+    const normalizar = (c) => ({
+      ...c,
+      id: c.id || c.trackId,
+      archivo: c.archivo || c.previewUrl,
+    });
+
+    const cancionNorm = normalizar(cancion);
+    const nuevaLista = (lista && lista.length > 0 ? lista : [cancion]).map(normalizar);
+    const idx = nuevaLista.findIndex((c) => c.id === cancionNorm.id);
+
     setListaReproduccion(nuevaLista);
     setIndiceActual(idx >= 0 ? idx : 0);
-    registrarEnHistorial(cancion);
+    registrarEnHistorial(cancionNorm);
   };
 
   const agregarACola = (cancion) => {
