@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Sidebar } from './Sidebar';
-import { buscarEnItunes, FILAS_PLAYLISTS } from '../services/itunes';
+import { buscarEnItunes, FILAS_PLAYLISTS, obtenerAlbumesDestacados, obtenerCancionesDeAlbum } from '../services/itunes';
 
 export function Home({
   setCancionActual,
@@ -12,6 +12,15 @@ export function Home({
   propsSidebar,
 }) {
   const [portadasPlaylists, setPortadasPlaylists] = useState({});
+
+  const [albumesDestacados, setAlbumesDestacados] = useState([]);
+
+  useEffect(() => {
+    obtenerAlbumesDestacados()
+      .then(setAlbumesDestacados)
+      .catch(() => {});
+  }, []);
+
   const [playlistActiva, setPlaylistActiva] = useState(null);
   const [cancionesVista, setCancionesVista] = useState([]);
   const [busqueda, setBusqueda] = useState('');
@@ -125,6 +134,30 @@ export function Home({
     }
   };
 
+  const abrirAlbum = async (album) => {
+  setCargando(true);
+  setErrorApi('');
+  setModoBusqueda(false);
+  setPlaylistActiva({
+    id: album.id,
+    nombre: album.nombre,
+    genero: album.genero,
+    descripcion: `${album.artista} · ${album.anio}`,
+    imagenDirecta: album.imagen,
+    esAlbum: true,
+  });
+
+  try {
+    const pistas = await obtenerCancionesDeAlbum(album.id);
+    setCancionesVista(pistas);
+  } catch {
+    setErrorApi('No se pudo cargar este álbum desde iTunes.');
+    setCancionesVista([]);
+  } finally {
+    setCargando(false);
+  }
+};
+
   const manejarBuscar = async (e) => {
     e.preventDefault();
     if (!busqueda.trim()) return;
@@ -208,6 +241,29 @@ export function Home({
                 </div>
               </div>
             ))}
+
+            {albumesDestacados.length > 0 && (
+              <div className="seccion-fila">
+                <h2 className="titulo-fila">Top Álbumes en Chile</h2>
+                <div className="fila-playlists">
+                  {albumesDestacados.map((alb) => (
+                    <article
+                      key={alb.id}
+                      className="tarjeta-playlist"
+                      onClick={() => abrirAlbum(alb)}
+                    >
+                      <div className="portada-wrapper">
+                        <img src={alb.imagen} alt={alb.nombre} />
+                        <span className="play-flotante">▶</span>
+                      </div>
+                      <span className="badge-numero">{alb.anio || alb.genero}</span>
+                      <h3>{alb.nombre}</h3>
+                      <p>{alb.artista}</p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -217,7 +273,7 @@ export function Home({
               {playlistActiva ? (
                 <>
                   <img
-                    src={portadasPlaylists[playlistActiva.id] || '/placeholder.jpg'}
+                    src={playlistActiva.imagenDirecta || portadasPlaylists[playlistActiva.id] || '/placeholder.jpg'}
                     alt={playlistActiva.nombre}
                     className="portada-grande"
                   />
