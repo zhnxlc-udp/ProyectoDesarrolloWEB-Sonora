@@ -2,7 +2,15 @@ import { useEffect, useState } from 'react';
 import { Sidebar } from './Sidebar';
 import { buscarEnItunes, FILAS_PLAYLISTS } from '../services/itunes';
 
-export function Home({ setCancionActual, irAArtista }) {
+export function Home({
+  setCancionActual,
+  irAArtista,
+  usuario,
+  agregarACola,
+  favoritos = [],
+  toggleFavorito,
+  propsSidebar,
+}) {
   const [portadasPlaylists, setPortadasPlaylists] = useState({});
   const [playlistActiva, setPlaylistActiva] = useState(null);
   const [cancionesVista, setCancionesVista] = useState([]);
@@ -10,6 +18,10 @@ export function Home({ setCancionActual, irAArtista }) {
   const [modoBusqueda, setModoBusqueda] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [errorApi, setErrorApi] = useState('');
+
+  const [misPlaylists, setMisPlaylists] = useState([]);
+  const [cancionParaPlaylist, setCancionParaPlaylist] = useState(null);
+  const [avisoPlaylist, setAvisoPlaylist] = useState('');
 
   useEffect(() => {
     const cargarPortadas = async () => {
@@ -32,6 +44,69 @@ export function Home({ setCancionActual, irAArtista }) {
 
     cargarPortadas();
   }, []);
+
+  useEffect(() => {
+    if (!usuario) {
+      setMisPlaylists([]);
+      return;
+    }
+
+    fetch('/api/playlists', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => setMisPlaylists(Array.isArray(data) ? data : []))
+      .catch(() => {});
+  }, [usuario]);
+
+  const mostrarAviso = (texto) => {
+    setAvisoPlaylist(texto);
+    setTimeout(() => setAvisoPlaylist(''), 3000);
+  };
+
+  const esFavorito = (cancion) => {
+    const id = String(cancion.trackId || cancion.id);
+    return favoritos.some((f) => String(f.trackId) === id);
+  };
+
+  const manejarFavorito = async (cancion) => {
+    const resultado = await toggleFavorito(cancion);
+    if (resultado?.mensaje) mostrarAviso(resultado.mensaje);
+  };
+
+  const manejarAgregarCola = (cancion) => {
+    agregarACola(cancion);
+    mostrarAviso(`"${cancion.titulo}" agregada a la cola.`);
+  };
+
+  const guardarEnPlaylist = async (pl) => {
+    if (!cancionParaPlaylist) return;
+
+    const nuevaCancion = {
+      trackId: String(cancionParaPlaylist.trackId || cancionParaPlaylist.id),
+      titulo: cancionParaPlaylist.titulo,
+      artista: cancionParaPlaylist.artista,
+      imagen: cancionParaPlaylist.imagen || '',
+      previewUrl: cancionParaPlaylist.archivo || cancionParaPlaylist.previewUrl || '',
+    };
+
+    const cancionesActualizadas = [...(pl.canciones || []), nuevaCancion];
+
+    try {
+      const res = await fetch(`/api/playlists/${pl._id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ canciones: cancionesActualizadas }),
+      });
+
+      if (!res.ok) throw new Error();
+      const actualizada = await res.json();
+      setMisPlaylists((prev) => prev.map((p) => (p._id === pl._id ? actualizada : p)));
+      setCancionParaPlaylist(null);
+      mostrarAviso(`"${nuevaCancion.titulo}" agregada a "${pl.nombre}".`);
+    } catch {
+      mostrarAviso('No se pudo agregar la canción a la playlist.');
+    }
+  };
 
   const abrirPlaylist = async (playlist) => {
     setCargando(true);
@@ -84,6 +159,7 @@ export function Home({ setCancionActual, irAArtista }) {
           <input
             type="text"
             id="input-busqueda"
+            aria-label="Buscar canciones, álbumes o artistas"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Busca cualquier canción, álbum o artista en iTunes..."
@@ -198,8 +274,34 @@ export function Home({ setCancionActual, irAArtista }) {
                       >
                         ▶
                       </button>
-                      <button type="button" className="btn-mini">+ Cola</button>
-                      <button type="button" className="btn-mini">♡</button>
+                      <button
+                        type="button"
+                        className="btn-mini"
+                        onClick={() => {
+                          if (!usuario) {
+                            mostrarAviso('Inicia sesión para agregar canciones a una playlist.');
+                            return;
+                          }
+                          setCancionParaPlaylist(cancion);
+                        }}
+                      >
+                        + Playlist
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-mini"
+                        onClick={() => manejarAgregarCola(cancion)}
+                      >
+                        + Cola
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-mini"
+                        title={esFavorito(cancion) ? 'Quitar de favoritos' : 'Agregar a favoritos'}
+                        onClick={() => manejarFavorito(cancion)}
+                      >
+                        {esFavorito(cancion) ? '♥' : '♡'}
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -209,7 +311,68 @@ export function Home({ setCancionActual, irAArtista }) {
         )}
       </section>
 
-      <Sidebar />
+      <Sidebar {...propsSidebar} />
+
+      {avisoPlaylist && (
+        <p
+          role="status"
+          style={{
+            position: 'fixed',
+            bottom: '90px',
+            right: '20px',
+            background: '#132437',
+            color: '#fff',
+            padding: '10px 16px',
+            borderRadius: '8px',
+            zIndex: 1000,
+          }}
+        >
+          {avisoPlaylist}
+        </p>
+      )}
+
+      {cancionParaPlaylist && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+          }}
+        >
+          <div style={{ background: '#fff', padding: '20px', borderRadius: '10px', width: '90%', maxWidth: '360px' }}>
+            <h3 style={{ marginTop: 0 }}>Agregar a playlist</h3>
+            <p style={{ fontSize: '0.9rem' }}>
+              <strong>{cancionParaPlaylist.titulo}</strong> — {cancionParaPlaylist.artista}
+            </p>
+
+            {misPlaylists.length === 0 ? (
+              <p>No tienes playlists todavía. Crea una en la pestaña Biblioteca.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px' }}>
+                {misPlaylists.map((pl) => (
+                  <button
+                    key={pl._id}
+                    type="button"
+                    className="btn-play-card"
+                    style={{ marginBottom: 0 }}
+                    onClick={() => guardarEnPlaylist(pl)}
+                  >
+                    + {pl.nombre} ({pl.canciones?.length || 0})
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <button type="button" className="btn-mini" onClick={() => setCancionParaPlaylist(null)}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
