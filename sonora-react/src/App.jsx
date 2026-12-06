@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import './App.css';
 import { Header } from './components/Header';
 import Nav from './components/Nav';
@@ -10,9 +10,33 @@ import { Reproductor } from './components/Reproductor';
 
 export function App() {
   const [vista, setVista] = useState('inicio');
+  const [usuario, setUsuario] = useState(null);
   const [listaReproduccion, setListaReproduccion] = useState([]);
   const [indiceActual, setIndiceActual] = useState(-1);
   const [artistaSeleccionado, setArtistaSeleccionado] = useState(null);
+
+  useEffect(() => {
+    fetch('/api/auth/me', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && (data.email || data.id)) {
+          setUsuario(data);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const cerrarSesion = async () => {
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+      });
+    } finally {
+      setUsuario(null);
+      setVista('inicio');
+    }
+  };
 
   const cancionActual = indiceActual >= 0 ? listaReproduccion[indiceActual] : null;
 
@@ -40,7 +64,7 @@ export function App() {
 
   return (
     <>
-      <Header setVista={setVista} />
+      <Header setVista={setVista} usuario={usuario} onLogout={cerrarSesion} />
       <Nav vista={vista} setVista={setVista} />
 
       {vista === 'inicio' && (
@@ -63,7 +87,15 @@ export function App() {
         <Library setCancionActual={seleccionarCancion} />
       )}
 
-      {vista === 'login' && <Login setVista={setVista} />}
+      {vista === 'login' && (
+      <Login
+        setVista={setVista}
+        onLoginExitoso={(usuario) => {
+          setUsuario(usuario);
+          setVista('inicio');
+        }}
+      />
+      )}
 
       <Reproductor
         cancionActual={cancionActual}
