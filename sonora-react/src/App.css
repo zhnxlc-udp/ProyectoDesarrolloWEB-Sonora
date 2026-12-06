@@ -15,7 +15,7 @@ body {
   background-attachment: fixed;
 }
 
-/* === ENCABEZADO Y NAVEGACIÓN === */
+
 .encabezado {
   display: flex;
   flex-wrap: wrap;
@@ -83,7 +83,7 @@ nav button.nav-activa {
   color: white;
 }
 
-/* === ESTRUCTURA PRINCIPAL === */
+
 .pagina-central {
   display: flex;
   flex-wrap: wrap;
@@ -121,7 +121,7 @@ nav button.nav-activa {
   margin-bottom: 10px;
 }
 
-/* === BARRA DE BÚSQUEDA === */
+
 .barra-busqueda {
   display: flex;
   gap: 10px;
@@ -140,7 +140,7 @@ nav button.nav-activa {
   font-size: 0.95rem;
 }
 
-/* === BOTONES Y CHIPS === */
+
 .btn-enlace {
   background: none;
   border: none;
@@ -251,7 +251,7 @@ nav button.nav-activa {
   background-color: #C7FFF5;
 }
 
-/* === FILAS DE PLAYLISTS Y PISTAS === */
+
 .seccion-fila {
   margin-bottom: 28px;
 }
@@ -492,4 +492,63 @@ select:focus-visible,
 textarea:focus-visible {
   outline: 3px solid #132437;
   outline-offset: 2px;
+}
+
+
+@media (max-width: 600px) {
+  .encabezado {
+    padding: 12px 16px;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .logo h1 {
+    font-size: 1.25rem;
+  }
+
+  .pagina-central {
+    padding: 12px;
+    gap: 1rem;
+  }
+
+  .columna-principal,
+  .barra-lateral {
+    flex: 1 1 100%;
+    padding: 14px;
+  }
+
+  .cabecera-playlist {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .fila-pista {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pista-acciones {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .reproductor {
+    flex-direction: column;
+    padding: 10px 14px;
+    gap: 6px;
+  }
+
+  .centro-reproductor {
+    width: 100%;
+    margin: 0;
+  }
+
+  .cierre-pagina {
+    display: none;
+  }
+
+  body {
+    padding-bottom: 145px;
+  }
 }

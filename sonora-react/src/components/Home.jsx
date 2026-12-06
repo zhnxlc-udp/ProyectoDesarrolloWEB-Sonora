@@ -2,7 +2,15 @@ import { useEffect, useState } from 'react';
 import { Sidebar } from './Sidebar';
 import { buscarEnItunes, FILAS_PLAYLISTS } from '../services/itunes';
 
-export function Home({ setCancionActual, irAArtista, usuario }) {
+export function Home({
+  setCancionActual,
+  irAArtista,
+  usuario,
+  agregarACola,
+  favoritos = [],
+  toggleFavorito,
+  propsSidebar,
+}) {
   const [portadasPlaylists, setPortadasPlaylists] = useState({});
   const [playlistActiva, setPlaylistActiva] = useState(null);
   const [cancionesVista, setCancionesVista] = useState([]);
@@ -52,6 +60,21 @@ export function Home({ setCancionActual, irAArtista, usuario }) {
   const mostrarAviso = (texto) => {
     setAvisoPlaylist(texto);
     setTimeout(() => setAvisoPlaylist(''), 3000);
+  };
+
+  const esFavorito = (cancion) => {
+    const id = String(cancion.trackId || cancion.id);
+    return favoritos.some((f) => String(f.trackId) === id);
+  };
+
+  const manejarFavorito = async (cancion) => {
+    const resultado = await toggleFavorito(cancion);
+    if (resultado?.mensaje) mostrarAviso(resultado.mensaje);
+  };
+
+  const manejarAgregarCola = (cancion) => {
+    agregarACola(cancion);
+    mostrarAviso(`"${cancion.titulo}" agregada a la cola.`);
   };
 
   const guardarEnPlaylist = async (pl) => {
@@ -136,6 +159,7 @@ export function Home({ setCancionActual, irAArtista, usuario }) {
           <input
             type="text"
             id="input-busqueda"
+            aria-label="Buscar canciones, álbumes o artistas"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Busca cualquier canción, álbum o artista en iTunes..."
@@ -263,8 +287,21 @@ export function Home({ setCancionActual, irAArtista, usuario }) {
                       >
                         + Playlist
                       </button>
-                      <button type="button" className="btn-mini">+ Cola</button>
-                      <button type="button" className="btn-mini">♡</button>
+                      <button
+                        type="button"
+                        className="btn-mini"
+                        onClick={() => manejarAgregarCola(cancion)}
+                      >
+                        + Cola
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-mini"
+                        title={esFavorito(cancion) ? 'Quitar de favoritos' : 'Agregar a favoritos'}
+                        onClick={() => manejarFavorito(cancion)}
+                      >
+                        {esFavorito(cancion) ? '♥' : '♡'}
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -274,8 +311,7 @@ export function Home({ setCancionActual, irAArtista, usuario }) {
         )}
       </section>
 
-      <Sidebar />
-
+      <Sidebar {...propsSidebar} />
 
       {avisoPlaylist && (
         <p
