@@ -11,7 +11,7 @@ export function Header( {setVista, usuario, onLogout} ) {
              <div className="login">
                 {usuario ? (
                     <p>
-                        Hola, <strong>{usuario.email}</strong> ({usuario.rol}){' '}
+                        Hola, <strong>{usuario.username}</strong> ({usuario.rol}){' '}
                         <button onClick={onLogout} className="btn-enlace"> Cerrar sesión</button>
                     </p>
                 ) : (

@@ -36,10 +36,10 @@ app.get('/api/salud', (req, res) => {
 
 app.post('/api/auth/register', async (req, res) => {
     try {
-        const { email, password, rol } = req.body;
+        const { username, email, password, rol } = req.body;
 
-        if (!email || !password || password.length < 6) {
-            return res.status(400).json({ error: 'Correo y contraseña (mínimo 6 caracteres) son obligatorios.' });
+        if (!username || username.trim().length < 3 || !email || !password || password.length < 6) {
+            return res.status(400).json({ error: 'Nombre de usuario (mín. 3), correo y contraseña (mín. 6) son obligatorios.' });
         }
 
         const existe = await Usuario.findOne({ email: email.toLowerCase().trim() });
@@ -51,6 +51,7 @@ app.post('/api/auth/register', async (req, res) => {
         const passwordHash = await argon2.hash(password);
 
         const nuevoUsuario = await Usuario.create({
+            username: username.trim(),
             email,
             passwordHash,
             rol: rolSeguro
@@ -61,6 +62,7 @@ app.post('/api/auth/register', async (req, res) => {
 
         res.status(201).json({
             id: nuevoUsuario._id,
+            username: nuevoUsuario.username,
             email: nuevoUsuario.email,
             rol: nuevoUsuario.rol
         });
@@ -92,6 +94,7 @@ app.post('/api/auth/login', async (req, res) => {
 
         res.json({
             id: usuario._id,
+            username: usuario.username,
             email: usuario.email,
             rol: usuario.rol
         });
@@ -109,7 +112,12 @@ app.get('/api/auth/me', async (req, res) => {
     if (!usuario) {
         return res.status(401).json({ error: 'Usuario no encontrado.' });
     }
-    res.json({ id: usuario._id, email: usuario.email, rol: usuario.rol });
+    res.json({
+        id: usuario._id,
+        username: usuario.username,
+        email: usuario.email,
+        rol: usuario.rol
+    });
 });
 
 app.post('/api/auth/logout', (req, res) => {
