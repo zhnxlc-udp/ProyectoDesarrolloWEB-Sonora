@@ -2,14 +2,13 @@ import 'dotenv/config';
 import express from 'express';
 import mongoose from 'mongoose';
 import argon2 from 'argon2';
+import session from 'express-session';
+import MongoStore from 'connect-mongo';
 import { Usuario } from './usuario.mjs';
 import { Playlist } from './playlist.mjs';
 
 const app = express();
 app.use(express.json());
-
-import session from 'express-session';
-import MongoStore from 'connect-mongo';
 
 app.use(session({
     secret: process.env.SESSION_SECRET,
@@ -170,8 +169,8 @@ app.get('/api/playlists/:id', requiereAuth, async (req, res) => {
 app.post('/api/playlists', requiereAuth, async (req, res) => {
     try {
         const { nombre, canciones } = req.body;
-        if (!nombre || typeof nombre !== 'string' || nombre.trim().length < 2) {
-            return res.status(400).json({ error: 'El nombre debe tener al menos 2 caracteres.' });
+        if (!nombre || typeof nombre !== 'string' || nombre.trim().length < 2 || nombre.trim().length > 60) {
+            return res.status(400).json({ error: 'El nombre debe tener entre 2 y 60 caracteres.' });
         }
 
         const nueva = await Playlist.create({
@@ -205,8 +204,8 @@ app.put('/api/playlists/:id', requiereAuth, async (req, res) => {
 
         const { nombre, canciones } = req.body;
         if (nombre !== undefined) {
-            if (typeof nombre !== 'string' || nombre.trim().length < 2) {
-                return res.status(400).json({ error: 'El nombre debe ser un texto de al menos 2 caracteres.' });
+            if (typeof nombre !== 'string' || nombre.trim().length < 2 || nombre.trim().length > 60) {
+                return res.status(400).json({ error: 'El nombre debe ser un texto de entre 2 y 60 caracteres.' });
             }
             playlist.nombre = nombre.trim();
         }
@@ -241,6 +240,66 @@ app.delete('/api/playlists/:id', requiereAuth, async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: 'Error al eliminar la playlist.' });
+    }
+});
+
+app.get('/api/favoritos', requiereAuth, async (req, res) => {
+    try {
+        const usuario = await Usuario.findById(req.session.userId);
+        if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado.' });
+        res.json(usuario.favoritos || []);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al obtener favoritos.' });
+    }
+});
+
+app.post('/api/favoritos', requiereAuth, async (req, res) => {
+    try {
+        const { trackId, titulo, artista, album, imagen, previewUrl } = req.body;
+        if (!trackId || !titulo || !artista || !previewUrl) {
+            return res.status(400).json({ error: 'Faltan datos obligatorios de la canción.' });
+        }
+
+        const usuario = await Usuario.findById(req.session.userId);
+        if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado.' });
+
+        const yaExiste = usuario.favoritos.some((f) => f.trackId === String(trackId));
+        if (yaExiste) {
+            return res.status(409).json({ error: 'La canción ya está en tus favoritos.' });
+        }
+
+        usuario.favoritos.unshift({
+            trackId: String(trackId),
+            titulo,
+            artista,
+            album: album || '',
+            imagen: imagen || '',
+            previewUrl
+        });
+
+        await usuario.save();
+        res.status(201).json(usuario.favoritos);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al agregar a favoritos.' });
+    }
+});
+
+app.delete('/api/favoritos/:trackId', requiereAuth, async (req, res) => {
+    try {
+        const usuario = await Usuario.findById(req.session.userId);
+        if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado.' });
+
+        usuario.favoritos = usuario.favoritos.filter(
+            (f) => f.trackId !== String(req.params.trackId)
+        );
+
+        await usuario.save();
+        res.json(usuario.favoritos);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al quitar de favoritos.' });
     }
 });
 
