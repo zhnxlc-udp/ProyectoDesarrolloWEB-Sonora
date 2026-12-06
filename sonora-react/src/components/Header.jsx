@@ -1,4 +1,4 @@
-export function Header( {cambiarVista} ) {
+export function Header( {setVista} ) {
     return (
         <header className="encabezado">
              {/*Logo más nombre*/}
@@ -10,7 +10,7 @@ export function Header( {cambiarVista} ) {
              {/*Inicio de sesión*/}
              <div className="login">
                  <p>
-                     Inicia sesión o regístrate <button onClick={() => cambiarVista('login')} className="btn-enlace">aquí</button>
+                     Inicia sesión o regístrate <button onClick={() => setVista('login')} className="btn-enlace">aquí</button>
                  </p>
              </div>
         </header>
