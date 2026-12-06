@@ -1,4 +1,4 @@
-export function Header( {setVista} ) {
+export function Header( {setVista, usuario, onLogout} ) {
     return (
         <header className="encabezado">
              {/*Logo más nombre*/}
@@ -9,9 +9,18 @@ export function Header( {setVista} ) {
 
              {/*Inicio de sesión*/}
              <div className="login">
-                 <p>
-                     Inicia sesión o regístrate <button onClick={() => setVista('login')} className="btn-enlace">aquí</button>
-                 </p>
+                {usuario ? (
+                    <p>
+                        Hola, <strong>{usuario.email}</strong> ({usuario.rol}){' '}
+                        <button onClick={onLogout} className="btn-enlace"> Cerrar sesión</button>
+                    </p>
+                ) : (
+                    <p>
+                        Inicia sesión o regístrate{' '}
+                        <button type="button" onClick={() => setVista('login')} className="btn-enlace">aquí
+                        </button>
+                    </p>
+                )}
              </div>
         </header>
     );
