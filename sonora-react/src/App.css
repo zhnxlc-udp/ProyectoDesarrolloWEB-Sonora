@@ -7,12 +7,20 @@ body {
   margin: 0;
   background-color: #C7FFF5;
   font-family: system-ui, Arial, sans-serif;
-  padding-bottom: 95px;
   background-image: url("/bg.png");
   background-repeat: no-repeat;
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding-bottom: 86px; /* espacio exacto del reproductor verde */
 }
 
 
@@ -21,10 +29,13 @@ body {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  padding: 15px 30px;
-  background-color: #87CEEB;
-  border-bottom: 1px solid #ddd;
+  background: linear-gradient(to bottom, #245edb 0%, #3f8cf3 10%, #245edb 20%, #1941a5 100%);
   gap: 15px;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+  font-family: Tahoma, sans-serif;
+  color: white;
+  padding: 8px 20px;
 }
 
 .logo {
@@ -34,14 +45,15 @@ body {
 }
 
 .logo img {
-  width: 110px;
+  width: 115px;
   height: auto;
 }
 
 .logo h1 {
   margin: 0;
-  font-size: 1.6rem;
-  color: #132437;
+  font-size: 1.5rem;
+  color: white;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .login {
@@ -52,65 +64,88 @@ body {
   margin: 0;
 }
 
+header a,
+.encabezado button {
+  color: white;
+  text-decoration: none;
+  font-weight: bold;
+}
+
 nav {
-  background-color: #FFFFFF;
-  padding: 10px 30px;
+  padding: 6px 20px;
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 12px;
-  border-bottom: 1px solid #e0e0e0;
+  gap: 10px;
+  background: linear-gradient(to bottom, #f4f5f8 0%, #d8dae3 10%, #b8bccb 20%, #8c90a5 100%);
+  margin: 0 0 15px 0;
+  border-bottom: 1px solid #7a7e93;
 }
 
 nav button {
   background: none;
-  border: none;
-  font-size: 0.95rem;
+  border: 1px solid transparent;
+  font-family: Tahoma, sans-serif;
+  font-size: 0.92rem;
   font-weight: 600;
-  color: #132437;
+  color: #1a1a24;
   cursor: pointer;
-  padding: 6px 14px;
-  border-radius: 16px;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  padding: 5px 12px;
+  border-radius: 4px;
+  transition: all 0.15s ease;
 }
 
 nav button:hover {
-  background-color: #C7FFF5;
+  background: linear-gradient(to bottom, #ffffff 0%, #c5c8d6 100%);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.8), 0 0 1px #8c90a5;
 }
 
 nav button.nav-activa {
-  background-color: #1E7B1E;
+  background: linear-gradient(to bottom, #3f8cf3 0%, #245edb 50%, #1941a5 100%);
   color: white;
+  border-color: #15368a;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.4);
 }
 
 
 .pagina-central {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2rem;
-  padding: 20px;
-  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 1.5rem;
+  padding: 0 20px 16px 20px; /* los 16px de abajo dejan ver el borde redondeado */
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
 }
 
 .columna-principal,
 .columan-principal,
 .barra-lateral {
-  background-color: rgba(255, 255, 255, 0.78);
-  border-radius: 10px;
-  border: 1px solid #ddd;
-  height: fit-content;
+  background-color: rgba(255, 255, 255, 0.55);
+  border-radius: 12px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .columna-principal,
 .columan-principal {
-  flex: 3 1 550px;
+  flex: 1 1 auto;
   padding: 20px;
   min-width: 0;
 }
 
 .barra-lateral {
-  flex: 1 1 240px;
+  flex: 0 0 320px;
   padding: 15px;
+  min-width: 260px;
+  max-width: 340px;
 }
 
 .barra-lateral ul {
@@ -133,11 +168,12 @@ nav button.nav-activa {
 .barra-busqueda input {
   flex: 1;
   min-width: 220px;
-  height: 38px;
-  padding: 0 12px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
+  height: 36px;
+  padding: 5px 10px;
+  border: 2px solid #a3c2f0;
+  border-radius: 6px;
   font-size: 0.95rem;
+  font-family: Tahoma, sans-serif;
 }
 
 
@@ -263,14 +299,13 @@ nav button.nav-activa {
 }
 
 .fila-playlists {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
   gap: 16px;
-  overflow-x: auto;
   padding-bottom: 10px;
 }
 
 .tarjeta-playlist {
-  flex: 0 0 185px;
   background: rgba(255, 255, 255, 0.94);
   border: 1px solid #d5e8f0;
   border-radius: 12px;
@@ -403,19 +438,32 @@ nav button.nav-activa {
   bottom: 0;
   left: 0;
   width: 100%;
-  background-color: #1E7B1E;
+  background: linear-gradient(180deg, #8ae359 0%, #56c41a 49%, #43a30e 50%, #2f7806 100%);
   color: white;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr minmax(260px, 460px) 1fr;
   align-items: center;
+  gap: 16px;
   padding: 10px 30px;
   margin: 0;
   z-index: 100;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.info-cancion {
+  min-width: 0;
 }
 
 .info-cancion p {
   margin: 0;
   font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cierre-pagina {
+  justify-self: end;
 }
 
 .cierre-pagina p {
@@ -431,9 +479,8 @@ nav button.nav-activa {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  flex: 1;
-  max-width: 460px;
-  margin: 0 20px;
+  width: 100%;
+  margin: 0;
 }
 
 .controles-reproduccion {
@@ -458,7 +505,7 @@ nav button.nav-activa {
 
 .btn-play {
   background-color: white;
-  color: #1E7B1E;
+  color: #2f7806;
   width: 38px;
   height: 38px;
   display: flex;
@@ -494,27 +541,102 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
+@media (max-width: 768px) {
+  body {
+    height: auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: 125px;
+  }
 
-@media (max-width: 600px) {
+  #root {
+    height: auto;
+    padding-bottom: 0;
+  }
+
   .encabezado {
-    padding: 12px 16px;
+    padding: 8px 12px;
+    gap: 6px;
     justify-content: center;
     text-align: center;
+    border-radius: 0;
+  }
+
+  .logo img {
+    width: 72px;
   }
 
   .logo h1 {
-    font-size: 1.25rem;
+    font-size: 1.1rem;
+  }
+
+  .login {
+    width: 100%;
+    text-align: center;
+    font-size: 0.85rem;
+  }
+
+  nav {
+    padding: 4px 10px;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  nav button {
+    padding: 4px 10px;
+    font-size: 0.85rem;
   }
 
   .pagina-central {
-    padding: 12px;
+    flex-wrap: wrap;
+    height: auto;
+    padding: 10px;
     gap: 1rem;
   }
 
   .columna-principal,
+  .columan-principal,
   .barra-lateral {
     flex: 1 1 100%;
-    padding: 14px;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    overflow: visible;
+    padding: 12px;
+  }
+
+  .barra-busqueda {
+    margin-bottom: 14px;
+    gap: 8px;
+  }
+
+  .barra-busqueda input {
+    min-width: 0;
+    font-size: 0.88rem;
+  }
+
+  .fila-playlists {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .tarjeta-playlist {
+    padding: 8px;
+    gap: 4px;
+  }
+
+  .tarjeta-playlist h3 {
+    font-size: 0.86rem;
+  }
+
+  .tarjeta-playlist p {
+    font-size: 0.74rem;
+  }
+
+  .play-flotante {
+    width: 30px;
+    height: 30px;
+    font-size: 0.8rem;
   }
 
   .cabecera-playlist {
@@ -534,21 +656,33 @@ textarea:focus-visible {
   }
 
   .reproductor {
+    display: flex;
     flex-direction: column;
-    padding: 10px 14px;
-    gap: 6px;
+    padding: 8px 12px;
+    gap: 4px;
+  }
+
+  .info-cancion {
+    width: 100%;
+    text-align: center;
+  }
+
+  .info-cancion p {
+    font-size: 0.82rem;
   }
 
   .centro-reproductor {
     width: 100%;
-    margin: 0;
+    gap: 3px;
+  }
+
+  .btn-play {
+    width: 32px;
+    height: 32px;
+    font-size: 0.95rem;
   }
 
   .cierre-pagina {
     display: none;
-  }
-
-  body {
-    padding-bottom: 145px;
   }
 }
