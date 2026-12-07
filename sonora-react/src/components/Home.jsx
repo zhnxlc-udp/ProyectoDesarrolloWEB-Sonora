@@ -231,7 +231,6 @@ export function Home({
                           src={portadasPlaylists[pl.id] || '/placeholder.jpg'}
                           alt={pl.nombre}
                         />
-                        <span className="play-flotante">▶</span>
                       </div>
                       <span className="badge-numero">{pl.genero}</span>
                       <h3>{pl.nombre}</h3>
