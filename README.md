@@ -11,7 +11,7 @@
 **Profesor:** Marcos Fantoval  
 **Entrega:** Entrega 3 — Diciembre 2026  
 **Rama entregada:** `migracion-react`  
-**Commit entregado (SHA):** `.`
+**Commit entregado (SHA):** `4a96b38`
 
 ## IMPORTANTE
 Link con HTTPS (ENTREGA 3): https://udpsonora.duckdns.org  
