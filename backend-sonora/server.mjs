@@ -152,6 +152,16 @@ function requiereAuth(req, res, next) {
     next();
 }
 
+function requiereAdmin(req, res, next) {
+    if (!req.session.userId) {
+        return res.status(401).json({ error: 'Debes iniciar sesión.' });
+    }
+    if (req.session.rol !== 'admin') {
+        return res.status(403).json({ error: 'Acceso denegado. Solo administradores.' });
+    }
+    next();
+}
+
 app.get('/api/playlists', requiereAuth, async (req, res) => {
     try {
         const playlists = await Playlist.find({ propietario: req.session.userId }).sort({ createdAt: -1 });
@@ -319,6 +329,71 @@ app.delete('/api/favoritos/:trackId', requiereAuth, async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: 'Error al quitar de favoritos.' });
+    }
+});
+
+//Panel de administración.
+app.get('/api/admin/resumen', requiereAdmin, async (req, res) => {
+    try {
+        const [totalUsuarios, totalPlaylists, porRol] = await Promise.all([
+            Usuario.countDocuments(),
+            Playlist.countDocuments(),
+            Usuario.aggregate([
+                { $group: { _id: '$rol', total: { $sum: 1 } } }
+            ])
+        ]);
+
+        const roles = { oyente: 0, artista: 0, admin: 0 };
+        for (const item of porRol) {
+            if (item._id in roles) roles[item._id] = item.total;
+        }
+
+        res.json({
+            totalUsuarios,
+            totalPlaylists,
+            roles,
+            db: mongoose.connection.readyState === 1 ? 'conectada' : 'desconectada'
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al obtener el resumen.' });
+    }
+});
+
+app.get('/api/admin/usuarios', requiereAdmin, async (req, res) => {
+    try {
+        const usuarios = await Usuario.find()
+            .select('username email rol createdAt')
+            .sort({ createdAt: -1 });
+        res.json(usuarios);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al listar usuarios.' });
+    }
+});
+
+app.delete('/api/admin/usuarios/:id', requiereAdmin, async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ error: 'ID de usuario inválido.' });
+        }
+        if (id === req.session.userId.toString()) {
+            return res.status(400).json({ error: 'No puedes eliminar tu propia cuenta de administrador.' });
+        }
+
+        const eliminado = await Usuario.findByIdAndDelete(id);
+        if (!eliminado) {
+            return res.status(404).json({ error: 'Usuario no encontrado.' });
+        }
+
+        await Playlist.deleteMany({ propietario: id });
+
+        res.json({ ok: true, id: eliminado._id });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al eliminar usuario.' });
     }
 });
 
