@@ -1,4 +1,4 @@
-export default function Nav({ vista, setVista }) {
+export default function Nav({ vista, setVista, usuario }) {
   return (
     <nav>
       <button
@@ -24,6 +24,19 @@ export default function Nav({ vista, setVista }) {
       >
         Biblioteca
       </button>
+
+      {usuario?.rol === 'admin' && (
+        <>
+          {' | '}
+          <button
+            type="button"
+            className={vista === 'admin' ? 'nav-activa' : ''}
+            onClick={() => setVista('admin')}
+          >
+            Admin
+          </button>
+        </>
+      )}
     </nav>
   );
 }

@@ -5,6 +5,7 @@ import Nav from './components/Nav';
 import { Home } from './components/Home';
 import { Library } from './components/Library';
 import { Login } from './components/Login';
+import { Admin } from './components/Admin';
 import { ArtistProfile } from './components/ArtistProfile';
 import { Reproductor } from './components/Reproductor';
 
@@ -199,7 +200,7 @@ export function App() {
   return (
     <>
       <Header setVista={setVista} usuario={usuario} onLogout={cerrarSesion} />
-      <Nav vista={vista} setVista={setVista} />
+      <Nav vista={vista} setVista={setVista} usuario={usuario} />
 
       {vista === 'inicio' && (
         <Home
@@ -247,6 +248,10 @@ export function App() {
           }}
         />
       )}
+
+      {vista === 'admin' && usuario?.rol === 'admin' && (
+      <Admin usuarioActual={usuario} />
+    )}
 
       <Reproductor
         cancionActual={cancionActual}
