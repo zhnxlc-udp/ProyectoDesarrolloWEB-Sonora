@@ -43,21 +43,34 @@ app.post('/api/auth/register', async (req, res) => {
     try {
         const { username, email, password, rol } = req.body;
 
-        if (!username || username.trim().length < 3 || !email || !password || password.length < 6) {
-            return res.status(400).json({ error: 'Nombre de usuario (mín. 3), correo y contraseña (mín. 6) son obligatorios.' });
+        const cleanUser = typeof username === 'string' ? username.trim() : '';
+        const cleanEmail = typeof email === 'string' ? email.toLowerCase().trim() : '';
+        const cleanPass = typeof password === 'string' ? password.trim() : '';
+
+        if (!cleanUser || cleanUser.length < 3 || /\s/.test(cleanUser)) {
+            return res.status(400).json({ error: 'El nombre de usuario debe tener al menos 3 caracteres y sin espacios.' });
         }
 
-        const existe = await Usuario.findOne({ email: email.toLowerCase().trim() });
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!cleanEmail || !emailRegex.test(cleanEmail)) {
+            return res.status(400).json({ error: 'Ingresa un correo electrónico válido.' });
+        }
+
+        if (!cleanPass || cleanPass.length < 8) {
+            return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres reales (no espacios).' });
+        }
+
+        const existe = await Usuario.findOne({ email: cleanEmail });
         if (existe) {
             return res.status(409).json({ error: 'Ese correo ya está registrado.' });
         }
 
         const rolSeguro = rol === 'artista' ? 'artista' : 'oyente';
-        const passwordHash = await argon2.hash(password);
+        const passwordHash = await argon2.hash(cleanPass);
 
         const nuevoUsuario = await Usuario.create({
-            username: username.trim(),
-            email,
+            username: cleanUser,
+            email: cleanEmail,
             passwordHash,
             rol: rolSeguro
         });

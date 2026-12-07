@@ -12,7 +12,9 @@ const esquemaFavorito = new mongoose.Schema({
 const esquemaUsuario = new mongoose.Schema({
     username: {
         type: String,
-        required: true
+        required: true,
+        trim: true,
+        minlength: 3
     },
     email: {
         type: String,

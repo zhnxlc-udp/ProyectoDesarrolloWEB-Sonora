@@ -44,16 +44,30 @@ export function Login({ onLoginExitoso }) {
     e.preventDefault();
     setMsgRegistro('');
 
+    const cleanUser = regNombre.trim();
+    const cleanEmail = regEmail.trim();
+    const cleanPass = regPass.trim();
+
+    if (cleanUser.length < 3 || /\s/.test(cleanUser)) {
+      setMsgRegistro('El nombre de usuario debe tener al menos 3 caracteres y sin espacios.');
+      return;
+    }
+
+    if (cleanPass.length < 8) {
+      setMsgRegistro('La contraseña debe tener al menos 8 caracteres reales (no espacios).');
+      return;
+    }
+
     try {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
-          username: regNombre,
+          username: cleanUser,
           fechaNacimiento: regNac,
-          email: regEmail,
-          password: regPass,
+          email: cleanEmail,
+          password: cleanPass,
           rol: regRol,
         }),
       });
@@ -81,7 +95,7 @@ export function Login({ onLoginExitoso }) {
       {/* INICIAR SESIÓN */}
       <section className="barra-lateral">
         <h2>Iniciar Sesión</h2>
-        <p>Ingresa los datos de tu cuenta (Prueba: usuario@udp.cl / 123456).</p>
+        <p>Ingresa los datos de tu cuenta.</p>
         <form id="form-login" onSubmit={manejarLogin}>
           <label htmlFor="correo">Correo:</label><br />
           <input 
@@ -152,7 +166,7 @@ export function Login({ onLoginExitoso }) {
             type="password"
             id="reg-pass"
             required
-            minLength={6}
+            minLength={8}
             value={regPass}
             onChange={(e) => setRegPass(e.target.value)}
             style={{ width: '90%', marginBottom: '10px' }}
